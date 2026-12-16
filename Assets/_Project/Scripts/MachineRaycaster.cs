@@ -4,10 +4,7 @@ using UnityEngine.EventSystems;
 
 namespace CNC.DigitalTwin
 {
-    /// <summary>
-    /// Zero-GC machine hover & click raycaster with Fresnel highlight synchronization.
-    /// Works in both pointer-cursor mode (BirdEye/Focus/Unlocked FPS) and crosshair mode (Locked FPS).
-    /// </summary>
+    /// <summary>对准光标发射射线，识别可见设备并更新悬停高亮和选中事件。</summary>
     public class MachineRaycaster : MonoBehaviour
     {
         public static MachineRaycaster Instance { get; private set; }
@@ -18,6 +15,7 @@ namespace CNC.DigitalTwin
         public float maxRayDistance = 350f;
 
         public MachineInteractable HoveredMachine { get; private set; }
+        public bool SuppressPicking { get; set; }
         public event Action<MachineInteractable> OnHoverChanged;
 
         private MachineInteractable[] _allMachines;
@@ -58,6 +56,17 @@ namespace CNC.DigitalTwin
         {
             if (targetCamera == null) return;
 
+            if (SuppressPicking)
+            {
+                if (HoveredMachine != null)
+                {
+                    HoveredMachine.SetHovered(false);
+                    HoveredMachine = null;
+                    OnHoverChanged?.Invoke(null);
+                }
+                return;
+            }
+
             bool cursorLocked = Cursor.lockState == CursorLockMode.Locked;
             bool overUI = !cursorLocked && EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
             bool draggingCamera = Input.GetMouseButton(1) || Input.GetMouseButton(2);
@@ -83,13 +92,13 @@ namespace CNC.DigitalTwin
                         var inter = col.GetComponentInParent<MachineInteractable>();
                         if (inter != null)
                         {
-                            // Skip triggers the camera is currently standing inside or right against (< 2m)
+                            // 跳过相机所在或紧贴相机的触发区
                             if (hits[i].distance < 2.0f || col.bounds.Contains(ray.origin))
                                 continue;
                             hitMachine = inter;
                             break;
                         }
-                        // Stop at opaque solid walls/machines that block line of sight
+                        // 实体墙面和设备遮挡视线时停止向后查找
                         if (!col.isTrigger && hits[i].distance >= 1.0f)
                             break;
                     }
@@ -109,7 +118,7 @@ namespace CNC.DigitalTwin
                 bool clicked = cursorLocked ? Input.GetKeyDown(KeyCode.E) : Input.GetMouseButtonDown(0);
                 if (clicked)
                 {
-                    if (CameraRigManager.Instance != null && !cursorLocked)
+                    if (CameraRigManager.Instance != null)
                         CameraRigManager.Instance.FocusStation(HoveredMachine.stationIndex, false);
                     else if (SimulationState.Instance != null)
                         SimulationState.Instance.SelectStation(HoveredMachine.stationIndex);

@@ -16,6 +16,7 @@ using UIImage = UnityEngine.UI.Image;
 
 namespace CNC.EditorTools
 {
+    /// <summary>第三步，重建启动页和工厂界面，校正地面碰撞体并绑定运行时组件。</summary>
     public static class Step3_BuildFrontendScenes
     {
         private const string ConfigsDir = "Assets/_Project/Configs";
@@ -27,7 +28,7 @@ namespace CNC.EditorTools
         private static TMP_FontAsset _fontReg;
         private static TMP_FontAsset _fontBold;
 
-        // Style A VisionOS Spatial Frosted Glass Sprites
+        // 磨砂界面精灵
         private static Sprite _vaCardGlass;
         private static Sprite _vaPillGlass;
         private static Sprite _vaSubcard;
@@ -44,7 +45,7 @@ namespace CNC.EditorTools
         private static Sprite _spDot;
         private static Sprite _spCrosshair;
 
-        // Teaching Studio Dedicated High-Clarity Sprites
+        // 教学专用精灵
         private static Sprite _vaTeachCard;
         private static Sprite _vaTeachDiagramBg;
         private static Sprite _vaTeachStepIdle;
@@ -53,7 +54,7 @@ namespace CNC.EditorTools
         private static Sprite _vaNumBadge;
         private static Sprite _spTeachArrow;
 
-        // Style A VisionOS High-Contrast Palette
+        // 高对比度配色
         private static readonly Color ColWhite = new Color(0.98f, 0.99f, 1.0f, 1f);
         private static readonly Color ColDarkText = new Color(0.05f, 0.08f, 0.14f, 1f);
         private static readonly Color ColSubText = new Color(0.86f, 0.91f, 0.97f, 0.90f);
@@ -116,7 +117,7 @@ namespace CNC.EditorTools
                 if (name == "va_card_glass") ti.spriteBorder = new Vector4(28, 28, 28, 28);
                 else if (name == "va_subcard") ti.spriteBorder = new Vector4(18, 18, 18, 18);
                 else if (name == "va_slot_tile") ti.spriteBorder = new Vector4(10, 10, 10, 10);
-                // Horizontal-only 9-slicing on exact-height capsules => mathematically perfect circular pill ends!
+                // 固定高度的胶囊控件只沿水平方向拉伸
                 else if (name == "va_pill_glass") ti.spriteBorder = new Vector4(28, 0, 28, 0);
                 else if (name.StartsWith("va_pill_")) ti.spriteBorder = new Vector4(21, 0, 21, 0);
                 else if (name.StartsWith("va_cta_")) ti.spriteBorder = new Vector4(32, 0, 32, 0);
@@ -212,7 +213,7 @@ namespace CNC.EditorTools
             return catalog;
         }
 
-        // ==================== A. STYLE A START SCREEN (PLAY.UNITY) ====================
+        // 构建启动场景
 
         private static void BuildPlayStartSceneStyleA()
         {
@@ -241,7 +242,7 @@ namespace CNC.EditorTools
             var canvasGo = CreateResponsiveCanvas("StartScreen_Canvas", 0);
             var ctrl = canvasGo.AddComponent<StartScreenController>();
 
-            // 1. Clean Full-Bleed Hero Backdrop
+            // 全屏背景
             var bgGo = CreateUiRect("HeroBackground", canvasGo.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             var bgImg = bgGo.AddComponent<UIImage>();
             bgImg.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Scenes/Play/摄图网_600865141_工业棉纱纺织工厂(仅交流学习使用).jpg");
@@ -251,37 +252,37 @@ namespace CNC.EditorTools
             arf.aspectRatio = 1.5f;
             ctrl.heroBackground = bgGo.GetComponent<RectTransform>();
 
-            // Soft deep slate veil
+            // 深色半透明遮罩
             var scrim = CreateUiRect("SlateVeil", canvasGo.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             scrim.AddComponent<UIImage>().color = new Color(0.04f, 0.07f, 0.12f, 0.62f);
 
-            // 2. Minimal Top Floating Brand Pill
+            // 顶部品牌栏
             var topPill = CreateUiRect("TopBrandPill", canvasGo.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1),
                 new Vector2(-240, -76), new Vector2(240, -28));
             AddSliced(topPill, _vaPillGlass, Color.white);
             CreateTmp("TopLabel", topPill.transform, "<color=#34D399>●</color>   SMART TEXTILE FACTORY  ·  DIGITAL TWIN v2.0", 13, true, ColSubText,
                 TextAlignmentOptions.Center, Vector2.zero, Vector2.one, new Vector2(18, 0), new Vector2(-18, 0));
 
-            // 3. Center VisionOS Frosted Glass Hero Card (860 x 490)
+            // 居中启动卡片
             var hero = CreateUiRect("HeroGlassCard", canvasGo.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(-430, -255), new Vector2(430, 235));
             AddSliced(hero, _vaCardGlass, Color.white);
 
-            // Subtle sky eyebrow pill
+            // 小标题标签
             var tagPill = CreateUiRect("EyebrowPill", hero.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1),
                 new Vector2(-130, -68), new Vector2(130, -38));
             AddSliced(tagPill, _vaPillActiveSky, Color.white);
             CreateTmp("EyebrowTxt", tagPill.transform, "URP 高精度三维仿真平台", 13, true, ColSkySoft,
                 TextAlignmentOptions.Center, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
-            // Airy clean headline & subtitle
+            // 主标题和副标题
             CreateTmp("MainTitle", hero.transform, "棉纺智能工厂三维数字孪生与实训平台", 38, true, ColWhite,
                 TextAlignmentOptions.Center, new Vector2(0, 1), new Vector2(1, 1), new Vector2(44, -142), new Vector2(-44, -82));
 
             CreateTmp("SubTitle", hero.transform, "清花抓棉 · 除杂梳棉 · 精梳并条 · 粗细纱络筒 · 视觉分拣与立体仓储", 16, false, ColSubText,
                 TextAlignmentOptions.Center, new Vector2(0, 1), new Vector2(1, 1), new Vector2(44, -182), new Vector2(-44, -146));
 
-            // 3 Minimal Translucent Subcards
+            // 三个半透明子卡片
             string[] ft = { "自由漫游与监控", "交互式工艺实训", "URP 现代工业渲染" };
             string[] fd = { "第一人称行走 / 鸟瞰屋顶透视", "9 大工序原理解析与随堂考核", "高帧率 LOD 合批 / PBR 光影" };
             for (int i = 0; i < 3; i++)
@@ -296,7 +297,7 @@ namespace CNC.EditorTools
                     new Vector2(0, 0), new Vector2(1, 0.5f), new Vector2(8, 10), new Vector2(-8, 2));
             }
 
-            // 2 Clean VisionOS Pill CTAs (using exact 60px height capsule sprites)
+            // 两个主要入口
             var ctaWhite = LoadSp($"{StyleADir}/va_cta_white.png") ?? _vaPillActiveWhite;
             var ctaSky   = LoadSp($"{StyleADir}/va_cta_sky.png")   ?? _vaPillActiveSky;
             ctrl.btnEnterDashboard = CreateStyleAButton("BtnEnterDashboard", hero.transform, "进入工厂漫游与监控", 18, true,
@@ -305,25 +306,25 @@ namespace CNC.EditorTools
             ctrl.btnEnterTeaching = CreateStyleAButton("BtnEnterTeaching", hero.transform, "进入工艺实训导览", 18, true,
                 ctaSky, ColWhite, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(14, 108), new Vector2(386, 168));
 
-            // 2 Minimal Secondary Pills
+            // 两个辅助按钮
             ctrl.btnOpenSettings = CreateStyleAButton("BtnSettings", hero.transform, "画质与操控设置", 14, false,
                 _vaPillIdle, ColSubText, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-190, 38), new Vector2(-10, 82));
 
             ctrl.btnQuit = CreateStyleAButton("BtnQuit", hero.transform, "退出系统", 14, false,
                 _vaPillDanger, new Color(0.99f, 0.72f, 0.72f), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(10, 38), new Vector2(190, 82));
 
-            // Subtle Footer Caption
+            // 页脚说明
             CreateTmp("FooterHint", canvasGo.transform, "WASD 自由漫游  ·  鼠标右键旋转视角  ·  F1 鸟瞰全景  ·  F4 屋顶透视", 13, false,
                 new Color(0.85f, 0.90f, 0.96f, 0.65f), TextAlignmentOptions.Center,
                 new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 22), new Vector2(0, 48));
 
-            // Settings Modal
+            // 设置对话框
             ctrl.spPillActiveWhite = _vaPillActiveWhite;
             ctrl.spPillIdle = _vaPillIdle;
             ctrl.settingsModal = BuildStyleASettingsModal(canvasGo.transform, out ctrl.btnQualityMed, out ctrl.btnQualityHigh,
                 out ctrl.btnQualityUltra, out ctrl.sensitivitySlider, out ctrl.sensitivityValueText, out ctrl.btnCloseSettings);
 
-            // Async Loading Overlay
+            // 异步加载遮罩
             var loadOverlay = CreateUiRect("LoadingOverlay", canvasGo.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             loadOverlay.AddComponent<UIImage>().color = new Color(0.03f, 0.06f, 0.11f, 0.88f);
             var loadCard = CreateUiRect("LoadCard", loadOverlay.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
@@ -341,29 +342,29 @@ namespace CNC.EditorTools
                 new Vector2(0, 0), new Vector2(1, 0), new Vector2(28, 22), new Vector2(-28, 56));
             loadOverlay.SetActive(false);
             ctrl.loadingOverlay = loadOverlay;
+            IndustrialConsoleBuilder.Launch(ctrl);
 
             EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
             EditorSceneManager.SaveOpenScenes();
-            Debug.Log("[CNC StyleA] Built Style A VisionOS Start Screen (Play.unity).");
+            Debug.Log("[CNC StyleA] Built industrial Start Screen (Play.unity).");
         }
 
-        // ==================== B. STYLE A MAIN SCENE + ALL 3 SCENE BUGFIXES ====================
+        // 构建工厂主场景并修正旧资源
 
         private static void BuildSampleSceneStyleAAndFixes(WorkshopCatalog catalog)
         {
             EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity", OpenSceneMode.Single);
 
-            // FIX 1: Eliminate black smoke particle clumps in Image 2!
+            // 修正粒子黑色背景
             FixBlackSmokeParticles();
 
-            // FIX 2: Fix floor holographic ring material (clean URP Unlit Transparent ring, zero square glare!)
+            // 修正地面光环材质
             FixFloorHoloRingMaterial();
 
-            // FIX 3: Solidify zero-thickness floors (7.8e-7m -> 2.0m slabs), add safety sub-floors,
-            // fix ALL negative-scale / negative-size BoxColliders (0 console warnings!), & hide stray below-floor cylinder!
+            // 为接近零厚度的地面补充碰撞厚度
             FixFloorsNegativeCollidersAndStrayObjects();
 
-            // FIX 4: Place ECM_FirstPerson cleanly grounded on Workshop 1 floor (Y=1.18m) with preserved 4.8m eye height!
+            // 将第一人称角色对齐地面
             var fpsRoot = GameObject.Find("ECM_FirstPerson");
             if (fpsRoot != null)
             {
@@ -378,7 +379,7 @@ namespace CNC.EditorTools
                 }
             }
 
-            // Disable old legacy canvases
+            // 禁用旧画布
             foreach (var cname in new[] { "Canvas (1)", "UI", "Canvas" })
             {
                 var go = GameObject.Find(cname);
@@ -398,7 +399,7 @@ namespace CNC.EditorTools
                 if (old != null) UnityEngine.Object.DestroyImmediate(old);
             }
 
-            // Rebuild core system managers
+            // 重建核心管理组件
             var sysRoot = new GameObject("__DigitalTwinSystem");
             var simState = sysRoot.AddComponent<SimulationState>();
             simState.catalog = catalog;
@@ -433,17 +434,18 @@ namespace CNC.EditorTools
             var animator = sysRoot.AddComponent<WorkshopAnimator>();
             WireWorkshopAnimator(animator);
 
-            // Rebuild station beacons, click volumes & sleek Style A 3D floating pills at calibrated positions!
+            // 重建工位灯、点选区和铭牌
             RebuildStationBeacons(catalog);
             SetupStationInteractables(catalog);
             BuildStyleAWorldMarkers(catalog);
 
-            // Build exact Style A VisionOS Frosted Glass HUD!
+            // 构建总览界面
             BuildStyleAHud(catalog);
+            IndustrialConsoleBuilder.Factory(UnityEngine.Object.FindObjectOfType<DigitalTwinHUD>(true));
 
             EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
             EditorSceneManager.SaveOpenScenes();
-            Debug.Log("[CNC StyleA] Built Style A VisionOS HUD + Fixed Smoke Particles + Calibrated All 9 Cameras!");
+            Debug.Log("[CNC StyleA] Built industrial HUD + Fixed Smoke Particles + Calibrated All 9 Cameras!");
         }
 
         private static void FixBlackSmokeParticles()
@@ -461,8 +463,8 @@ namespace CNC.EditorTools
             }
 
             smokeMat.shader = urpPartUnlit;
-            smokeMat.SetFloat("_Surface", 1f);        // Transparent
-            smokeMat.SetFloat("_Blend", 2f);          // Additive -> black JPG background becomes 100% invisible!
+            smokeMat.SetFloat("_Surface", 1f);        // 透明混合
+            smokeMat.SetFloat("_Blend", 2f);          // 使用加法混合消除黑色底图
             smokeMat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
             smokeMat.SetInt("_DstBlend", (int)BlendMode.One);
             smokeMat.SetInt("_ZWrite", 0);
@@ -470,11 +472,11 @@ namespace CNC.EditorTools
             smokeMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             smokeMat.EnableKeyword("_ALPHAPREMULTIPLY_ON");
             if (smokeTex != null) smokeMat.SetTexture("_BaseMap", smokeTex);
-            smokeMat.SetColor("_BaseColor", new Color(0.92f, 0.95f, 1.0f, 0.24f)); // Soft airy cotton mist
+            smokeMat.SetColor("_BaseColor", new Color(0.92f, 0.95f, 1.0f, 0.24f)); // 调低棉尘可见度
             smokeMat.enableInstancing = false;
             EditorUtility.SetDirty(smokeMat);
 
-            // Reassign repaired additive mist material onto ALL ParticleSystemRenderers in SampleScene!
+            // 重新绑定棉尘材质
             int fixedCount = 0;
             foreach (var psr in UnityEngine.Object.FindObjectsOfType<ParticleSystemRenderer>(true))
             {
@@ -506,7 +508,7 @@ namespace CNC.EditorTools
                 mat.enableInstancing = true;
                 EditorUtility.SetDirty(mat);
 
-                // Ensure ALL 7 floor UI trigger pads (including 除杂、梳棉、卷棉UI & 抓棉机UI) use the transparent holo ring!
+                // 统一七个地面触发标记
                 foreach (var pname in new[] { "抓棉机UI", "除杂、梳棉、卷棉UI", "末并", "精梳", "粗纱", "细纱", "络筒" })
                 {
                     var go = GameObject.Find(pname);
@@ -520,7 +522,7 @@ namespace CNC.EditorTools
                 }
             }
 
-            // Fix Workshop 2 hanging LED signboards so "智能视觉分拣区" renders on one crisp balanced line (no orphan wrap!)
+            // 校正第二车间悬牌
             foreach (var tmp in UnityEngine.Object.FindObjectsOfType<TextMeshPro>(true))
             {
                 if (tmp.text != null && tmp.text.Contains("智能视觉检测分拣区"))
@@ -534,7 +536,7 @@ namespace CNC.EditorTools
 
         private static void FixFloorsNegativeCollidersAndStrayObjects()
         {
-            // 1. Thicken both Bldg_Floor_001 BoxColliders from 0.00000078m to solid 2.0m downward slabs (flush at top visual floor!)
+            // 增厚两个车间的地面碰撞体
             int thickenedFloors = 0;
             foreach (var bname in new[] { "Building", "Building (1)" })
             {
@@ -545,21 +547,21 @@ namespace CNC.EditorTools
                 var bc = floorTr.GetComponent<BoxCollider>();
                 if (bc == null) bc = floorTr.gameObject.AddComponent<BoxCollider>();
                 float sy = Mathf.Max(0.01f, Mathf.Abs(floorTr.lossyScale.y));
-                float localThick = 2.0f / sy; // Exact 2.0m solid slab in world space
+                float localThick = 2.0f / sy; // 世界空间厚度为 2 米
                 var sz = bc.size;
                 sz.x = Mathf.Abs(sz.x);
                 sz.y = localThick;
                 sz.z = Mathf.Abs(sz.z);
                 bc.size = sz;
                 var c = bc.center;
-                c.y = -localThick * 0.5f; // Top surface sits mathematically flush at local Y = 0 (world 1.10 / 3.80)
+                c.y = -localThick * 0.5f; // 顶面与可见地面齐平
                 bc.center = c;
                 bc.isTrigger = false;
                 bc.enabled = true;
                 thickenedFloors++;
             }
 
-            // 2. Build continuous rock-solid safety sub-floors for Workshop 1 & Workshop 2 (impossible to fall into skybox!)
+            // 增加连续托底碰撞面
             var oldSafety = GameObject.Find("__SafetyColliders");
             if (oldSafety != null) UnityEngine.Object.DestroyImmediate(oldSafety);
             var safetyRoot = new GameObject("__SafetyColliders");
@@ -567,7 +569,7 @@ namespace CNC.EditorTools
             void AddSafetySlab(string slabName, Vector3 center, Vector3 size)
             {
                 var slab = new GameObject(slabName);
-                slab.layer = 0; // Default layer (matches GroundDetection _groundMask = 1)
+                slab.layer = 0; // 使用角色地面探测可识别的默认层
                 slab.transform.SetParent(safetyRoot.transform, false);
                 slab.transform.position = center;
                 var box = slab.AddComponent<BoxCollider>();
@@ -575,12 +577,12 @@ namespace CNC.EditorTools
                 box.isTrigger = false;
             }
 
-            // Workshop 1 visual floor: X=[-67.14, 215.26], Y=1.10, Z=[-40.88, 315.75] -> top at Y=1.08
+            // 第一车间可见地面范围
             AddSafetySlab("SafetyFloor_Workshop1", new Vector3(74.0f, -0.92f, 137.4f), new Vector3(340f, 4.0f, 420f));
-            // Workshop 2 visual floor: X=[0.60, 76.87], Y=3.80, Z=[345.94, 450.38] -> top at Y=3.78
-            AddSafetySlab("SafetyFloor_Workshop2", new Vector3(38.7f, 1.78f, 398.2f), new Vector3(120f, 4.0f, 150f));
+            // 第二车间可见地面范围
+            AddSafetySlab("SafetyFloor_Workshop2", TransferPassage.SafetyCenter, TransferPassage.SafetySize);
 
-            // Preserve truck solid collision on a positive-scale proxy before removing negative-scale BoxColliders
+            // 用正缩放节点保留货车实体碰撞
             var truck = GameObject.Find("货车");
             if (truck != null)
             {
@@ -589,7 +591,7 @@ namespace CNC.EditorTools
                     AddSafetySlab("SafetyProxy_Truck", tmr.bounds.center, tmr.bounds.size);
             }
 
-            // 3. Fix ALL negative-size & negative-scale BoxColliders across entire scene (ZERO PhysX warnings!)
+            // 修正负尺寸及负缩放的盒碰撞体
             int fixedNegSize = 0;
             int removedNegScale = 0;
             foreach (var bc in UnityEngine.Object.FindObjectsOfType<BoxCollider>(true))
@@ -610,7 +612,7 @@ namespace CNC.EditorTools
                 }
             }
 
-            // 4. Hide stray below-floor cotton roll 'chun' (pos Y = -10.15)
+            // 隐藏地面以下的遗留棉卷
             var chun = GameObject.Find("chun");
             if (chun != null) chun.SetActive(false);
 
@@ -627,7 +629,7 @@ namespace CNC.EditorTools
             {
                 var beaconGo = new GameObject($"Beacon_{st.code}_{st.shortName}");
                 beaconGo.transform.SetParent(root.transform, false);
-                // Place ST-09 beacon cleanly beside the left inspection line instead of behind center LED sign
+                // 在仓储入口侧放置信号灯
                 Vector3 bPos = st.index == 8
                     ? new Vector3(26.5f, 8.2f, 404.0f)
                     : new Vector3(st.worldPosition.x, st.worldPosition.y + 4.4f, st.worldPosition.z);
@@ -718,7 +720,7 @@ namespace CNC.EditorTools
             {
                 var go = GameObject.Find(pname);
                 if (go == null) continue;
-                // Rotate the actual floor ring mesh child around its own center — NOT the offset parent!
+                // 旋转地面光环的实际网格
                 var childMr = go.GetComponentInChildren<MeshRenderer>(true);
                 anim.floorRingPads.Add(childMr != null ? childMr.transform : go.transform);
             }
@@ -747,7 +749,7 @@ namespace CNC.EditorTools
                 clickVol.transform.position = st.worldPosition;
                 var bc = clickVol.AddComponent<BoxCollider>();
                 bc.isTrigger = true;
-                // Tight machine-hugging click volume so it never spills into the entrance walking aisle
+                // 拾取体贴合设备，避免挡住通道
                 bc.size = st.index == 8 ? new Vector3(36f, 13f, 42f) : new Vector3(14f, 11f, 18f);
 
                 var inter = clickVol.AddComponent<MachineInteractable>();
@@ -779,7 +781,7 @@ namespace CNC.EditorTools
                 cg.interactable = false;
                 cg.blocksRaycasts = false;
 
-                // Sleek VisionOS Frosted Glass Pill instead of sharp neon cyan box!
+                // 胶囊形工位铭牌
                 AddSliced(go, _vaWorldPill, Color.white);
 
                 var dotGo = CreateUiRect("StatusDot", go.transform, new Vector2(0, 0.5f), new Vector2(0, 0.5f),
@@ -802,14 +804,14 @@ namespace CNC.EditorTools
             }
         }
 
-        // ==================== STYLE A VISIONOS HUD + VISUAL TEACHING STUDIO BUILDER ====================
+        // 总览与教学界面
 
         private static void BuildStyleAHud(WorkshopCatalog catalog)
         {
             var canvasGo = CreateResponsiveCanvas("HUD_Canvas", 10);
             var hud = canvasGo.AddComponent<DigitalTwinHUD>();
 
-            // Wire Style A pill & teaching sprites
+            // 绑定按钮及教学精灵
             hud.spPillActiveWhite = _vaPillActiveWhite;
             hud.spPillActiveSky = _vaPillActiveSky;
             hud.spPillIdle = _vaPillIdle;
@@ -823,9 +825,9 @@ namespace CNC.EditorTools
             var main = CreateUiRect("HUD_MainContainer", canvasGo.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             hud.hudMainContainer = main;
 
-            // ==================== 1. TOP 3 FLOATING GLASS PILLS (LARGE CRISP FONTS) ====================
+            // 顶部三区
 
-            // 1A. Top-Left Brand Pill
+            // 左侧品牌
             var topLeft = CreateUiRect("TopLeftPill", main.transform, new Vector2(0, 1), new Vector2(0, 1),
                 new Vector2(24, -70), new Vector2(394, -18));
             AddSliced(topLeft, _vaPillGlass, Color.white);
@@ -839,7 +841,7 @@ namespace CNC.EditorTools
             hud.statusSummaryText = CreateTmp("StatusSub", topLeft.transform, "9/9 工段在线", 14f, true, ColSubText,
                 TextAlignmentOptions.MidlineLeft, new Vector2(0, 0), new Vector2(1, 1), new Vector2(252, 0), new Vector2(-14, 0));
 
-            // 1B. Top-Center Navigation Pill (Mode | Camera | Hall + Roof)
+            // 中部导航
             var topMid = CreateUiRect("TopCenterPill", main.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1),
                 new Vector2(-394, -70), new Vector2(394, -18));
             AddSliced(topMid, _vaPillGlass, Color.white);
@@ -858,7 +860,7 @@ namespace CNC.EditorTools
             hud.btnHall2       = CreateSegBtn("BtnHall2",   topMid.transform, "立体库", ref mx, 80, _vaPillGhost, ColSubText);
             hud.btnRoofCutaway = CreateSegBtn("BtnRoofCut", topMid.transform, "屋顶透视", ref mx, 92, _vaPillGhost, ColSubText);
 
-            // 1C. Top-Right Utility Pill (Clock + Circular Minimal Icon Buttons)
+            // 右侧工具
             var topRight = CreateUiRect("TopRightPill", main.transform, new Vector2(1, 1), new Vector2(1, 1),
                 new Vector2(-362, -70), new Vector2(-24, -18));
             AddSliced(topRight, _vaPillGlass, Color.white);
@@ -873,7 +875,7 @@ namespace CNC.EditorTools
             hud.btnReturnHome    = CreateCircleIconBtn("BtnHome", topRight.transform, "主", ref ux);
             hud.btnRequestQuit   = CreateCircleIconBtn("BtnQuit", topRight.transform, "×",  ref ux);
 
-            // ==================== 2. DASHBOARD LEFT COMPACT GLASS ISLAND (CRISP LARGE TEXT) ====================
+            // 左侧生产数据
             var leftCard = CreateUiRect("LeftGlassIsland", main.transform, new Vector2(0, 1), new Vector2(0, 1),
                 new Vector2(24, -536), new Vector2(354, -84));
             var lrt = leftCard.GetComponent<RectTransform>();
@@ -892,13 +894,13 @@ namespace CNC.EditorTools
             CreateTmp("HdrR", dashRoot.transform, "<color=#34D399>● 正常</color>", 14f, true, ColMint, TextAlignmentOptions.MidlineRight,
                 new Vector2(0.6f, 1), new Vector2(1, 1), Vector2.zero, new Vector2(-2, 0));
 
-            // 2x2 Airy High-Clarity KPI Subcards
+            // 两行两列生产指标
             hud.kpiOutputText         = CreateKpiSubcard(dashRoot.transform, "今日累计产量", "1,842 kg", ColWhite, 0, -36);
             hud.kpiPassRateText       = CreateKpiSubcard(dashRoot.transform, "视觉分拣良率", "97.8%",    ColMint,  152, -36);
             hud.kpiOeeText            = CreateKpiSubcard(dashRoot.transform, "综合效率 OEE", "91.4%",    ColSky,   0, -126);
             hud.kpiWarehouseShortText = CreateKpiSubcard(dashRoot.transform, "立体库货位",   "11 / 16",  ColWhite, 152, -126);
 
-            // Compact 8x2 Warehouse Occupancy Matrix
+            // 两行八列货位矩阵
             CreateTmp("WhLbl", dashRoot.transform, "立体库货位矩阵", 14.5f, true, ColSubText, TextAlignmentOptions.MidlineLeft,
                 new Vector2(0, 1), new Vector2(0.7f, 1), new Vector2(2, -244), new Vector2(0, -218));
             hud.warehouseOccupancyText = CreateTmp("WhPct", dashRoot.transform, "68.8%", 14.5f, true, ColSkySoft, TextAlignmentOptions.MidlineRight,
@@ -922,14 +924,14 @@ namespace CNC.EditorTools
                 hud.warehouseSlotCells[s] = cimg;
             }
 
-            // Minimal 2-line Live Status Feed Pill
+            // 两行动态消息
             var logBox = CreateUiRect("MiniLog", dashRoot.transform, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 0), new Vector2(0, -314));
             AddSliced(logBox, _vaSubcard, Color.white);
             hud.eventLogText = CreateTmp("LogTxt", logBox.transform, "<color=#34D399>●</color> 全厂 9 大纺纱工段运行平稳", 14f, false, ColWhite,
                 TextAlignmentOptions.MidlineLeft, Vector2.zero, Vector2.one, new Vector2(12, 8), new Vector2(-12, -8));
             hud.eventLogText.lineSpacing = 6f;
 
-            // ==================== 3. DASHBOARD RIGHT FLOATING DEVICE INSPECTOR (LARGE CRISP TEXT) ====================
+            // 右侧设备信息
             var rightCard = CreateUiRect("RightGlassDrawer", main.transform, new Vector2(1, 1), new Vector2(1, 1),
                 new Vector2(-412, -756), new Vector2(-24, -84));
             AddSliced(rightCard, _vaCardGlass, Color.white);
@@ -972,7 +974,7 @@ namespace CNC.EditorTools
                 new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 0), new Vector2(0, -522));
             hud.processSummaryText.lineSpacing = 4f;
 
-            // ==================== 4. DASHBOARD BOTTOM FLOATING PROCESS DOCK ====================
+            // 底部工艺导航
             var dock = CreateUiRect("BottomProcessDock", main.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0),
                 new Vector2(-558, 18), new Vector2(558, 74));
             AddSliced(dock, _vaPillGlass, Color.white);
@@ -1007,10 +1009,10 @@ namespace CNC.EditorTools
                 new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(dx, -20), new Vector2(dx + 64, 20));
             hud.btnCollapseLabel = hud.btnCollapseSidePanels.GetComponentInChildren<TextMeshProUGUI>();
 
-            // ==================== 5. DEDICATED VISUAL TEACHING STUDIO (工艺实训大改版!) ====================
+            // 教学工作区
             BuildVisualTeachingStudio(main.transform, hud, catalog);
 
-            // ==================== 6. CROSSHAIR, FPS HINT PILL, TOOLTIP & MODALS ====================
+            // 准星、漫游提示和弹窗
             var crossGo = CreateUiRect("FPS_Crosshair", canvasGo.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(-18, -18), new Vector2(18, 18));
             var crossImg = crossGo.AddComponent<UIImage>();
@@ -1046,7 +1048,7 @@ namespace CNC.EditorTools
 
         private static void BuildVisualTeachingStudio(Transform mainParent, DigitalTwinHUD hud, WorkshopCatalog catalog)
         {
-            // ----- 5A. TOP 9-STEP ILLUSTRATED SPINNING PROCESS FLOWCHART RIBBON -----
+            // 九步工艺流程带
             var ribbon = CreateUiRect("TeachingFlowRibbon", mainParent, new Vector2(0.5f, 1), new Vector2(0.5f, 1),
                 new Vector2(-930, -168), new Vector2(930, -78));
             AddSliced(ribbon, _vaTeachCard, Color.white);
@@ -1068,7 +1070,7 @@ namespace CNC.EditorTools
                 btn.colors = cols;
                 hud.teachingStepButtons[i] = btn;
 
-                // Illustrated process icon (46x46)
+                // 工艺图标
                 var iconGo = CreateUiRect("Icon", stepGo.transform, new Vector2(0, 0.5f), new Vector2(0, 0.5f),
                     new Vector2(8, -23), new Vector2(54, 23));
                 var iconImg = iconGo.AddComponent<UIImage>();
@@ -1077,14 +1079,14 @@ namespace CNC.EditorTools
                 iconImg.raycastTarget = false;
                 hud.teachingStepIcons[i] = iconImg;
 
-                // Step Status Tag (12.5px Bold)
+                // 步骤状态
                 var statTxt = CreateTmp("Status", stepGo.transform, i == 0 ? $"<color=#BAE6FD>01 当前讲解</color>" : $"<color=#94A3B8>{i + 1:00} 待学习</color>",
                     12.5f, true, ColSubText, TextAlignmentOptions.MidlineLeft,
                     new Vector2(0, 0.52f), new Vector2(1, 1), new Vector2(60, 0), new Vector2(-6, -6));
                 statTxt.raycastTarget = false;
                 hud.teachingStepCheckTexts[i] = statTxt;
 
-                // Step Process Title (16px Bold)
+                // 工序标题
                 var nameTxt = CreateTmp("Title", stepGo.transform, st.shortName, 16f, true, ColWhite,
                     TextAlignmentOptions.MidlineLeft, new Vector2(0, 0), new Vector2(1, 0.56f), new Vector2(60, 6), new Vector2(-6, 0));
                 nameTxt.raycastTarget = false;
@@ -1102,7 +1104,7 @@ namespace CNC.EditorTools
                 }
             }
 
-            // ----- 5B. LEFT LARGE VISUAL TEACHING STUDIO CARD (AUTO-STRETCHES 747px..880px TALL!) -----
+            // 左侧教学卡片
             var studio = CreateUiRect("TeachingStudioCard", mainParent, new Vector2(0, 0), new Vector2(0, 1),
                 new Vector2(24, 20), new Vector2(564, -180));
             AddSliced(studio, _vaTeachCard, Color.white);
@@ -1110,7 +1112,7 @@ namespace CNC.EditorTools
 
             var body = CreateUiRect("StudioBody", studio.transform, Vector2.zero, Vector2.one, new Vector2(22, 20), new Vector2(-22, -20));
 
-            // 1. Header: Stage Pill + Progress Text + Thin Progress Bar + Big 25px Bold Station Title
+            // 标题与进度
             var stagePill = CreateUiRect("StagePill", body.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, -30), new Vector2(228, 0));
             AddSliced(stagePill, _vaPillActiveSky, Color.white);
             hud.teachStageBadgeText = CreateTmp("StageTxt", stagePill.transform, "第 1/9 步  ·  清花开松阶段", 14.5f, true, ColWhite,
@@ -1127,7 +1129,7 @@ namespace CNC.EditorTools
                 TextAlignmentOptions.MidlineLeft, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -90), new Vector2(0, -44));
             hud.teachStationTitleText.overflowMode = TextOverflowModes.Overflow;
 
-            // 2. VISUAL MATERIAL TRANSFORMATION DIAGRAM (输入原料 -> 核心工艺 -> 输出成品)
+            // 物料变化示意
             var diag = CreateUiRect("MaterialTransformDiagram", body.transform, new Vector2(0, 1), new Vector2(1, 1),
                 new Vector2(0, -222), new Vector2(0, -94));
             AddSliced(diag, _vaTeachDiagramBg, Color.white);
@@ -1135,7 +1137,7 @@ namespace CNC.EditorTools
             CreateTmp("DiagCaption", diag.transform, "物料形态演变图解（输入原料 → 核心工艺 → 输出成品）", 13.5f, true, ColSkySoft,
                 TextAlignmentOptions.Center, new Vector2(0, 1), new Vector2(1, 1), new Vector2(8, -26), new Vector2(-8, -4));
 
-            // Left: Input Cotton Stage
+            // 原料输入
             var inIconGo = CreateUiRect("InputIcon", diag.transform, new Vector2(0.17f, 1), new Vector2(0.17f, 1),
                 new Vector2(-31, -90), new Vector2(31, -28));
             hud.teachInputIcon = inIconGo.AddComponent<UIImage>();
@@ -1143,7 +1145,7 @@ namespace CNC.EditorTools
             hud.teachInputNameText = CreateTmp("InputName", diag.transform, "紧压原棉包", 15.5f, true, ColWhite,
                 TextAlignmentOptions.Center, new Vector2(0, 0), new Vector2(0.35f, 0), new Vector2(6, 6), new Vector2(-4, 34));
 
-            // Center: Glowing Flow Arrow + Core Action
+            // 加工动作与流向
             var midArrGo = CreateUiRect("DiagArrow", diag.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1),
                 new Vector2(-24, -74), new Vector2(24, -42));
             var midArrImg = midArrGo.AddComponent<UIImage>();
@@ -1152,7 +1154,7 @@ namespace CNC.EditorTools
             hud.teachActionLabelText = CreateTmp("ActionLbl", diag.transform, "往复抓棉 · 精细开松", 14.5f, true, ColSkySoft,
                 TextAlignmentOptions.Center, new Vector2(0.32f, 0), new Vector2(0.68f, 0), new Vector2(4, 6), new Vector2(-4, 46));
 
-            // Right: Output Cotton Stage
+            // 产物输出
             var outIconGo = CreateUiRect("OutputIcon", diag.transform, new Vector2(0.83f, 1), new Vector2(0.83f, 1),
                 new Vector2(-31, -90), new Vector2(31, -28));
             hud.teachOutputIcon = outIconGo.AddComponent<UIImage>();
@@ -1160,7 +1162,7 @@ namespace CNC.EditorTools
             hud.teachOutputNameText = CreateTmp("OutputName", diag.transform, "松散均匀棉束", 15.5f, true, ColMint,
                 TextAlignmentOptions.Center, new Vector2(0.65f, 0), new Vector2(1, 0), new Vector2(4, 6), new Vector2(-6, 34));
 
-            // 3. THREE CLEAN VISIONOS SEGMENTED TABS
+            // 三个分段页签
             var tabBar = CreateUiRect("TeachTabBar", body.transform, new Vector2(0, 1), new Vector2(1, 1),
                 new Vector2(0, -274), new Vector2(0, -232));
             hud.btnTeachTabPrinciple = CreateStyleAButton("TabPrinciple", tabBar.transform, "工艺原理与要点", 15.5f, true, _vaPillActiveWhite, ColDarkText,
@@ -1170,11 +1172,11 @@ namespace CNC.EditorTools
             hud.btnTeachTabQuiz = CreateStyleAButton("TabQuiz", tabBar.transform, "随堂自测考核", 15.5f, true, _vaPillIdle, ColSubText,
                 new Vector2(0.666f, 0), new Vector2(1f, 1), new Vector2(4, 0), new Vector2(0, 0));
 
-            // 4. TAB CONTENT CONTAINER (stretches smoothly between tabs and bottom navigation!)
+            // 自适应内容容器
             var tabContent = CreateUiRect("TabContentArea", body.transform, Vector2.zero, Vector2.one,
                 new Vector2(0, 58), new Vector2(0, -284));
 
-            // --- TAB 1: 工艺原理与要点 ---
+            // 工艺原理与要点
             var t1 = CreateUiRect("Tab1_Principle", tabContent.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             hud.teachTabPrincipleRoot = t1;
 
@@ -1188,7 +1190,7 @@ namespace CNC.EditorTools
                 new Vector2(0, 1), new Vector2(1, 1), new Vector2(4, -166), new Vector2(-4, -70));
             hud.teachPrincipleBodyText.lineSpacing = 5f;
 
-            // 3 Visual Numbered Key-Point Cards (1 / 2 / 3)
+            // 三个编号知识点
             for (int k = 0; k < 3; k++)
             {
                 float kyTop = -172f - k * 56f;
@@ -1210,7 +1212,7 @@ namespace CNC.EditorTools
                 hud.teachKeyPointTexts[k] = kpTxt;
             }
 
-            // --- TAB 2: 设备实景与参数 ---
+            // 设备实景与参数
             var t2 = CreateUiRect("Tab2_Equipment", tabContent.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             hud.teachTabEquipmentRoot = t2;
 
@@ -1233,7 +1235,7 @@ namespace CNC.EditorTools
             hud.btnTeachToggleRunLabel = hud.btnTeachToggleRun.GetComponentInChildren<TextMeshProUGUI>();
             t2.SetActive(false);
 
-            // --- TAB 3: 随堂自测考核 ---
+            // 随堂考核
             var t3 = CreateUiRect("Tab3_Quiz", tabContent.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             hud.teachTabQuizRoot = t3;
 
@@ -1261,7 +1263,7 @@ namespace CNC.EditorTools
             hud.quizFeedbackText.lineSpacing = 5f;
             t3.SetActive(false);
 
-            // 5. BOTTOM TEACHING NAVIGATION BAR (< 上一工序 | 自动导览 | 下一工序 >)
+            // 底部教学导航
             var navBar = CreateUiRect("TeachBottomNav", body.transform, new Vector2(0, 0), new Vector2(1, 0),
                 new Vector2(0, 0), new Vector2(0, 48));
             hud.btnPrevStation = CreateStyleAButton("BtnPrevSt", navBar.transform, "< 上一工序", 15.5f, true, _vaPillIdle, ColWhite,
@@ -1272,7 +1274,7 @@ namespace CNC.EditorTools
             hud.btnNextStation = CreateStyleAButton("BtnNextSt", navBar.transform, "下一工序 >", 16f, true, _vaPillActiveWhite, ColDarkText,
                 new Vector2(0.62f, 0), new Vector2(1f, 1), new Vector2(4, 0), new Vector2(0, 0));
 
-            // ----- 5C. BOTTOM-RIGHT SLEEK 3D VIEWPORT HINT PILL (OPEN 71% 3D STAGE!) -----
+            // 右下角视角提示
             var teachHint = CreateUiRect("Teaching3DHintPill", mainParent, new Vector2(1, 0), new Vector2(1, 0),
                 new Vector2(-590, 20), new Vector2(-24, 62));
             var thImg = AddSliced(teachHint, _vaPillGlass, Color.white);
@@ -1282,13 +1284,13 @@ namespace CNC.EditorTools
             thTxt.raycastTarget = false;
             hud.teachingHintPill = teachHint;
 
-            // Start hidden until Teaching Mode is entered
+            // 进入教学前默认隐藏
             ribbon.SetActive(false);
             studio.SetActive(false);
             teachHint.SetActive(false);
         }
 
-        // ==================== STYLE A UI COMPONENT FACTORIES ====================
+        // 基础控件构建工具
 
         private static GameObject CreateResponsiveCanvas(string name, int sortOrder)
         {

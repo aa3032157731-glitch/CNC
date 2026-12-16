@@ -4,13 +4,7 @@ using UnityEngine;
 
 namespace CNC.TrainAR.Editor
 {
-    /// <summary>
-    /// Procedural hard-surface CAD-to-Stylized Mesh Builder for TrainAR-style industrial modeling.
-    /// Produces clean beveled boxes, extruded 2D profiles (with optional cutaway faces on separate submeshes),
-    /// lathes/surfaces of revolution, spoked mechanical drums, toothed gears/sprockets, swept pipes/sliver coils,
-    /// automatic crease-angle normal splitting (smooth drums + razor-sharp architectural ink creases),
-    /// clean box/cylindrical UVs, and vertex-color baked AO.
-    /// </summary>
+    /// <summary>程序化硬表面网格工具。按材质槽积累三角形，最后生成法线、纹理坐标和 Unity 网格。</summary>
     public class TrainAR_MeshKit
     {
         private struct Tri
@@ -34,7 +28,7 @@ namespace CNC.TrainAR.Editor
             Vector2 uva, Vector2 uvb, Vector2 uvc,
             int submesh = 0, float aoA = 1f, float aoB = 1f, float aoC = 1f, bool forceFlat = false)
         {
-            // Skip degenerate triangles
+            // 忽略退化三角形
             if (Vector3.Cross(b - a, c - a).sqrMagnitude < 1e-12f) return;
             EnsureSubmesh(submesh);
             _tris.Add(new Tri
@@ -79,9 +73,7 @@ namespace CNC.TrainAR.Editor
             return new Vector2(p.x, p.y) * scale;
         }
 
-        /// <summary>
-        /// Adds a crisp 45-degree chamfered box (chunky TrainAR hard-surface silhouette).
-        /// </summary>
+        /// <summary>生成带 45 度倒角的长方体。</summary>
         public void AddBeveledBox(Vector3 center, Vector3 size, float bevel = 0.025f,
             Quaternion? rotation = null, int submesh = 0, float aoBottom = 0.85f, float aoTop = 1.0f, float uvScale = 1.0f)
         {
@@ -97,8 +89,7 @@ namespace CNC.TrainAR.Editor
                 return;
             }
 
-            // Build as 3-ring extruded profile along Y (bottom inset -> mid full -> top inset)
-            // with chamfered X-Z corners!
+            // 用多圈截面拉伸
             Vector2[] oct = MakeRoundedOctagon(hx, hz, b);
             Vector2[] octInset = MakeRoundedOctagon(hx - b, hz - b, b * 0.45f);
 
@@ -109,7 +100,7 @@ namespace CNC.TrainAR.Editor
             int n = oct.Length;
             Vector3 Xf(Vector2 p2, float y) => center + rot * new Vector3(p2.x, y, p2.y);
 
-            // Side rings (outward CCW when viewed from outside)
+            // 连接侧面轮廓环
             for (int r = 0; r < 3; r++)
             {
                 for (int i = 0; i < n; i++)
@@ -119,15 +110,12 @@ namespace CNC.TrainAR.Editor
                     Vector3 p10 = Xf(rings[r][next], ys[r]);
                     Vector3 p11 = Xf(rings[r + 1][next], ys[r + 1]);
                     Vector3 p01 = Xf(rings[r + 1][i], ys[r + 1]);
-                    // oct is CCW in XZ (x=cos, z=sin) -> going i->next goes CCW from top (+Y),
-                    // so outward normal is (p10 - p00) x (p01 - p00) -> wait: test!
-                    // At angle 0: p00=(1,0,0), next at +angle: p10=(cos,0,sin) so (p10-p00)≈(0,0,+1), (p01-p00)=(0,+1,0).
-                    // Cross((0,0,1), (0,1,0)) = (-1,0,0) INWARD! So reverse to (p00, p01, p11, p10)!
+                    // 八边形在 XZ 平面按角度递增排列
                     AddQuad(p00, p01, p11, p10, submesh, aos[r], aos[r + 1], aos[r + 1], aos[r], uvScale);
                 }
             }
 
-            // Top cap (+Y outward: CW in XZ -> i=0, next, prev -> center, p[next], p[i])
+            // 顶面法线朝正 Y
             Vector3 topCenter = Xf(Vector2.zero, hy);
             for (int i = 0; i < n; i++)
             {
@@ -140,7 +128,7 @@ namespace CNC.TrainAR.Editor
                     ProjectBoxUV(a, Vector3.up, uvScale), submesh, aoTop, aoTop, aoTop);
             }
 
-            // Bottom cap (-Y outward: CCW in XZ -> center, p[i], p[next])
+            // 底面法线朝负 Y
             Vector3 botCenter = Xf(Vector2.zero, -hy);
             for (int i = 0; i < n; i++)
             {
@@ -157,7 +145,7 @@ namespace CNC.TrainAR.Editor
         private static Vector2[] MakeRoundedOctagon(float hx, float hz, float c)
         {
             c = Mathf.Clamp(c, 0.001f, Mathf.Min(hx, hz) * 0.9f);
-            // CCW in (x, z)
+            // 在 XZ 平面逆时针排列
             return new Vector2[]
             {
                 new Vector2( hx, -hz + c),
@@ -176,25 +164,21 @@ namespace CNC.TrainAR.Editor
             Vector3 h = size * 0.5f;
             Vector3 P(float sx, float sy, float sz) => center + rot * new Vector3(sx * h.x, sy * h.y, sz * h.z);
 
-            // +Y
+            // 正 Y 面
             AddQuad(P(-1, 1, -1), P(-1, 1, 1), P(1, 1, 1), P(1, 1, -1), submesh, aoTop, aoTop, aoTop, aoTop, uvScale);
-            // -Y
+            // 负 Y 面
             AddQuad(P(-1, -1, 1), P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), submesh, aoBot, aoBot, aoBot, aoBot, uvScale);
-            // +Z
+            // 正 Z 面
             AddQuad(P(-1, -1, 1), P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1), submesh, aoBot, aoBot, aoTop, aoTop, uvScale);
-            // -Z
+            // 负 Z 面
             AddQuad(P(1, -1, -1), P(-1, -1, -1), P(-1, 1, -1), P(1, 1, -1), submesh, aoBot, aoBot, aoTop, aoTop, uvScale);
-            // +X
+            // 正 X 面
             AddQuad(P(1, -1, 1), P(1, -1, -1), P(1, 1, -1), P(1, 1, 1), submesh, aoBot, aoBot, aoTop, aoTop, uvScale);
-            // -X
+            // 负 X 面
             AddQuad(P(-1, -1, -1), P(-1, -1, 1), P(-1, 1, 1), P(-1, 1, -1), submesh, aoBot, aoBot, aoTop, aoTop, uvScale);
         }
 
-        /// <summary>
-        /// Extrudes a closed 2D polygon (in XY plane, ordered CCW) along Z from zBack to zFront.
-        /// Front cap can use a separate submesh (perfect for TrainAR architectural cutaway section faces!).
-        /// Uses Ear-Clipping triangulation so concave mechanical profiles & L-shapes work cleanly!
-        /// </summary>
+        /// <summary>沿深度方向拉伸 XY 平面的闭合多边形。</summary>
         public void AddExtrudedPolygonXY(Vector2[] polyCCW, float zBack, float zFront,
             int sideSubmesh = 0, int frontCapSubmesh = 0, int backCapSubmesh = 0,
             float ao = 1f, float uvScale = 1f, Matrix4x4? transform = null)
@@ -202,7 +186,7 @@ namespace CNC.TrainAR.Editor
             if (polyCCW == null || polyCCW.Length < 3) return;
             Matrix4x4 M = transform ?? Matrix4x4.identity;
 
-            // Ensure CCW winding in XY
+            // 统一为逆时针绕序
             List<Vector2> pts = new List<Vector2>(polyCCW);
             if (SignedArea2D(pts) < 0f) pts.Reverse();
 
@@ -211,20 +195,9 @@ namespace CNC.TrainAR.Editor
 
             Vector3 Tp(Vector2 p, float z) => M.MultiplyPoint3x4(new Vector3(p.x, p.y, z));
 
-            // Back cap (-Z outward: when looking from -Z, CCW in XY is CW from -Z -> so (i0, i1, i2) points +Z!
-            // Let's verify: a=(0,0,0), b=(1,0,0), c=(0,1,0) -> (b-a)x(c-a) = (0,0,+1) = +Z!
-            // Unity left-handed cross product: (1,0,0) x (0,1,0) = (0,0,+1)!
-            // WAIT: In Unity LEFT-HANDED coordinates: X right, Y up, Z forward!
-            // Vector3.Cross(Vector3.right, Vector3.up) = Vector3.forward = (0,0,+1)!
-            // AND Unity front-face winding is CLOCKWISE when looking against the normal!
-            // Let's verify Unity CW winding: looking at front face whose normal is -Z (towards camera at -Z looking +Z):
-            // (0,0,0) -> (0,1,0) -> (1,0,0) is CLOCKWISE! Cross((0,1,0), (1,0,0)) = (0,0,-1) = OUTWARD NORMAL!
-            // YES!! In Unity left-handed space: normal = Cross(p1 - p0, p2 - p0) points OUTWARD for Unity's CW front-face!
-            // Double check: AddSimpleBox +Z face: (-1,-1,1)->(1,-1,1)->(1,1,1): e1=(2,0,0), e2=(2,2,0), Cross(e1,e2)=(0,0,+4) = +Z! CORRECT!
-            // Double check: AddSimpleBox +Y face: (-1,1,-1)->(-1,1,1)->(1,1,1): e1=(0,0,2), e2=(2,0,2), Cross(e1,e2)=(0,+4,0) = +Y! CORRECT!
+            // 背面外法线朝负 Z
 
-            // Therefore for XY CCW polygon (where (b-a)x(c-a) = +Z):
-            // +Z face (zFront): (a, b, c) has normal +Z!
+            // 按叉积方向判断正面绕序
             for (int t = 0; t < capIndices.Count; t += 3)
             {
                 Vector3 a = Tp(pts[capIndices[t]], zFront);
@@ -237,7 +210,7 @@ namespace CNC.TrainAR.Editor
                     frontCapSubmesh, ao, ao, ao);
             }
 
-            // -Z face (zBack): reverse (a, c, b) has normal -Z!
+            // 背面交换后两个顶点
             for (int t = 0; t < capIndices.Count; t += 3)
             {
                 Vector3 a = Tp(pts[capIndices[t]], zBack);
@@ -250,10 +223,7 @@ namespace CNC.TrainAR.Editor
                     backCapSubmesh, ao, ao, ao);
             }
 
-            // Side walls: edge p[i] -> p[next] goes CCW around XY. Outward normal is (dy, -dx, 0).
-            // Check: e1 = pNext_back - pI_back = (dx, dy, 0); e2 = pI_front - pI_back = (0, 0, +dz).
-            // Cross(e1, e2) = (dy*dz, -dx*dz, 0) = OUTWARD!!
-            // So quad (pI_back, pNext_back, pNext_front, pI_front) has outward normal!
+            // 沿轮廓边连接前后两面
             for (int i = 0; i < n; i++)
             {
                 int next = (i + 1) % n;
@@ -265,10 +235,7 @@ namespace CNC.TrainAR.Editor
             }
         }
 
-        /// <summary>
-        /// Extrudes an annular / arched thick shell (outer arc + inner arc) in XY along Z.
-        /// Ideal for cutaway cylindrical machine hoods, curved flexible bends (曲轨), and engine-style thick cutaway walls!
-        /// </summary>
+        /// <summary>拉伸带厚度的圆环或拱形壳体。</summary>
         public void AddCurvedArchShellXY(Vector2 centerXY, float innerRadius, float outerRadius,
             float startAngleDeg, float endAngleDeg, int segments, float zBack, float zFront,
             int outerSubmesh = 0, int cutFaceSubmesh = 1, int innerSubmesh = 0, float aoInner = 0.78f, float uvScale = 1f)
@@ -297,26 +264,26 @@ namespace CNC.TrainAR.Editor
                 Vector3 i1F = new Vector3(centerXY.x + d1.x * innerRadius, centerXY.y + d1.y * innerRadius, zFront);
                 Vector3 i0F = new Vector3(centerXY.x + d0.x * innerRadius, centerXY.y + d0.y * innerRadius, zFront);
 
-                // Outer curved wall (CCW angle -> o0B->o1B x o0B->o0F points OUTWARD radially!)
+                // 外弧壁朝外
                 AddQuadUV(o0B, o1B, o1F, o0F,
                     new Vector2(t0 * 2f, 0f), new Vector2(t1 * 2f, 0f), new Vector2(t1 * 2f, 1f), new Vector2(t0 * 2f, 1f),
                     outerSubmesh, 1.0f);
 
-                // Inner curved wall (points INWARD toward center -> reverse!)
+                // 内弧壁朝向圆心
                 AddQuadUV(i1B, i0B, i0F, i1F,
                     new Vector2(t1 * 2f, 0f), new Vector2(t0 * 2f, 0f), new Vector2(t0 * 2f, 1f), new Vector2(t1 * 2f, 1f),
                     innerSubmesh, aoInner);
 
-                // Front cutaway ring cap (+Z outward: i0F->o0F->o1F->i1F: check Cross(o0-i0, o1-i0) = Cross(radial, tangent) = +Z!)
+                // 正 Z 侧环形端面
                 AddQuad(i0F, o0F, o1F, i1F, cutFaceSubmesh, aoInner, 1f, 1f, aoInner, uvScale);
 
-                // Back ring cap (-Z outward)
+                // 负 Z 侧环形端面
                 AddQuad(o0B, i0B, i1B, o1B, outerSubmesh, 1f, aoInner, aoInner, 1f, uvScale);
             }
 
             if (!fullCircle)
             {
-                // Start cap (at a0)
+                // 起始截面
                 Vector2 d0 = new Vector2(Mathf.Cos(a0), Mathf.Sin(a0));
                 Vector3 o0B = new Vector3(centerXY.x + d0.x * outerRadius, centerXY.y + d0.y * outerRadius, zBack);
                 Vector3 o0F = new Vector3(centerXY.x + d0.x * outerRadius, centerXY.y + d0.y * outerRadius, zFront);
@@ -324,7 +291,7 @@ namespace CNC.TrainAR.Editor
                 Vector3 i0F = new Vector3(centerXY.x + d0.x * innerRadius, centerXY.y + d0.y * innerRadius, zFront);
                 AddQuad(i0B, o0B, o0F, i0F, cutFaceSubmesh, aoInner, 1f, 1f, aoInner, uvScale);
 
-                // End cap (at a1)
+                // 终止截面
                 Vector2 d1 = new Vector2(Mathf.Cos(a1), Mathf.Sin(a1));
                 Vector3 o1B = new Vector3(centerXY.x + d1.x * outerRadius, centerXY.y + d1.y * outerRadius, zBack);
                 Vector3 o1F = new Vector3(centerXY.x + d1.x * outerRadius, centerXY.y + d1.y * outerRadius, zFront);
@@ -334,10 +301,7 @@ namespace CNC.TrainAR.Editor
             }
         }
 
-        /// <summary>
-        /// Builds a surface of revolution (Lathe) around local Y axis, transformed by center & rot.
-        /// profileRY is an ordered list of (radius, y) from bottom to top.
-        /// </summary>
+        /// <summary>绕轴旋转轮廓线生成曲面。</summary>
         public void AddLathe(Vector2[] profileRY, int radialSegments, Vector3 center, Quaternion rot,
             int submesh = 0, float aoMin = 0.86f, float aoMax = 1.0f, float uRepeat = 1f, float vRepeat = 1f,
             float startAngleDeg = 0f, float endAngleDeg = 360f, bool capCutEnds = false, int cutSubmesh = 1)
@@ -347,7 +311,7 @@ namespace CNC.TrainAR.Editor
             float a1 = endAngleDeg * Mathf.Deg2Rad;
             bool partial = Mathf.Abs(endAngleDeg - startAngleDeg) < 359.5f;
 
-            // Compute arc length along profile for uniform V UVs
+            // 按轮廓弧长分配纹理坐标
             float[] vCoord = new float[profileRY.Length];
             float totalLen = 0f;
             for (int p = 1; p < profileRY.Length; p++)
@@ -382,7 +346,7 @@ namespace CNC.TrainAR.Editor
                     Vector3 p11 = Pt(p + 1, ang1);
                     Vector3 p01 = Pt(p + 1, ang0);
 
-                    // Outward winding: verified earlier for (cos, y, sin) increasing angle -> (p00, p01, p11, p10) points radially OUTWARD!
+                    // 按外法线方向排列顶点
                     Vector2 uv00 = new Vector2(t0 * uRepeat, vCoord[p]);
                     Vector2 uv10 = new Vector2(t1 * uRepeat, vCoord[p]);
                     Vector2 uv11 = new Vector2(t1 * uRepeat, vCoord[p + 1]);
@@ -393,16 +357,16 @@ namespace CNC.TrainAR.Editor
                 }
             }
 
-            // Optional cutaway caps if partial lathe (supports solid profiles OR hollow ring profiles!)
+            // 旋转不足一周时可封闭切面
             if (partial && capCutEnds)
             {
-                // Detect closed hollow ring profile (profileRY[0] == profileRY[last] and all radii > 0)
+                // 检测中空环形闭合截面
                 bool isHollowClosed = profileRY.Length >= 4 &&
                     Vector2.Distance(profileRY[0], profileRY[profileRY.Length - 1]) < 1e-4f;
 
                 if (isHollowClosed)
                 {
-                    // Triangulate ONLY the 2D wall cross-section polygon in (r, y) plane!
+                    // 只对壁厚截面三角化，保留内部空腔
                     var wallPoly = new List<Vector2>(profileRY.Length - 1);
                     for (int p = 0; p < profileRY.Length - 1; p++) wallPoly.Add(profileRY[p]);
                     if (SignedArea2D(wallPoly) < 0f) wallPoly.Reverse();
@@ -411,7 +375,7 @@ namespace CNC.TrainAR.Editor
                     Vector3 CapPt(Vector2 ry, float ang) =>
                         center + rot * new Vector3(Mathf.Cos(ang) * ry.x, ry.y, Mathf.Sin(ang) * ry.x);
 
-                    // Start cut face at a0 (outward normal points in -tangent(a0) direction)
+                    // 起始切面朝角度减小方向
                     Vector3 tang0 = rot * new Vector3(-Mathf.Sin(a0), 0f, Mathf.Cos(a0));
                     for (int t = 0; t < capTris.Count; t += 3)
                     {
@@ -422,7 +386,7 @@ namespace CNC.TrainAR.Editor
                         AddTri(pa, pb, pc, wallPoly[capTris[t]] * 2f, wallPoly[capTris[t + 1]] * 2f, wallPoly[capTris[t + 2]] * 2f, cutSubmesh, 0.94f, 0.94f, 0.94f, true);
                     }
 
-                    // End cut face at a1 (outward normal points in +tangent(a1) direction)
+                    // 结束切面朝角度增大方向
                     Vector3 tang1 = rot * new Vector3(-Mathf.Sin(a1), 0f, Mathf.Cos(a1));
                     for (int t = 0; t < capTris.Count; t += 3)
                     {
@@ -451,9 +415,7 @@ namespace CNC.TrainAR.Editor
             }
         }
 
-        /// <summary>
-        /// Convenience: beveled cylinder along arbitrary axis (default Y).
-        /// </summary>
+        /// <summary>沿任意轴生成倒角圆柱。</summary>
         public void AddBeveledCylinder(Vector3 center, float radius, float height, int segments = 32,
             float bevel = 0.015f, Quaternion? rot = null, int submesh = 0, float uRepeat = 1f, float vRepeat = 1f)
         {
@@ -471,22 +433,19 @@ namespace CNC.TrainAR.Editor
             AddLathe(profile, segments, center, rot ?? Quaternion.identity, submesh, 0.90f, 1.0f, uRepeat, vRepeat);
         }
 
-        /// <summary>
-        /// Builds an iconic mechanical industrial drum (Main Cylinder / Doffer / Licker-in) aligned along Z axis:
-        /// Outer beveled card-clothing drum (submesh 0) + recessed spoked structural end-hubs (submesh 1) + stepped steel shaft (submesh 2).
-        /// </summary>
+        /// <summary>组合针布筒面、端板、轮毂和转轴。</summary>
         public void AddIndustrialDrumZ(Vector3 center, float radius, float length, int radialSegments = 48,
             int spokeCount = 6, float shaftRadius = 0.08f, float shaftOverhang = 0.22f,
             int drumSubmesh = 0, int webSubmesh = 1, int shaftSubmesh = 2, bool toothedGrooves = false)
         {
-            Quaternion axisZ = Quaternion.Euler(90f, 0f, 0f); // maps Lathe Y -> +Z
+            Quaternion axisZ = Quaternion.Euler(90f, 0f, 0f); // 将旋转轴从 Y 转到正 Z
             float hl = length * 0.5f;
             float rimThick = Mathf.Clamp(radius * 0.14f, 0.04f, 0.13f);
             float recessDepth = Mathf.Clamp(length * 0.10f, 0.04f, 0.12f);
             float hubR = Mathf.Max(shaftRadius * 2.0f, radius * 0.24f);
             float bevel = Mathf.Min(0.018f, rimThick * 0.3f);
 
-            // 1. Outer cylindrical card-clothing barrel shell (hollow recessed ends)
+            // 外层针布筒面
             var barrelProfile = new List<Vector2>();
             barrelProfile.Add(new Vector2(radius - rimThick, -hl + recessDepth));
             barrelProfile.Add(new Vector2(radius - rimThick, -hl + bevel));
@@ -496,7 +455,7 @@ namespace CNC.TrainAR.Editor
 
             if (toothedGrooves)
             {
-                // Distinct stylized saw-tooth ribs along barrel (for Licker-in 刺辊!)
+                // 沿周向表现锯齿纹理
                 int ribs = 14;
                 float span = length - bevel * 2f;
                 for (int r = 0; r < ribs; r++)
@@ -518,11 +477,11 @@ namespace CNC.TrainAR.Editor
 
             AddLathe(barrelProfile.ToArray(), radialSegments, center, axisZ, drumSubmesh, 0.92f, 1.0f, 3f, 2f);
 
-            // 2. Recessed inner cast-iron end plates (darker AO in recess!)
+            // 内凹铸铁端板
             AddBeveledCylinder(center, radius - rimThick + 0.004f, length - recessDepth * 2f,
                 Mathf.Max(24, radialSegments / 2), 0.008f, axisZ, webSubmesh);
 
-            // 3. Central structural boss + radial structural spokes on both ends (makes rotation visibly clear!)
+            // 中心凸台与径向加强筋
             AddBeveledCylinder(center, hubR, length - recessDepth * 0.45f, 24, 0.012f, axisZ, webSubmesh);
 
             float spokeLen = (radius - rimThick) - hubR + 0.02f;
@@ -541,7 +500,7 @@ namespace CNC.TrainAR.Editor
                         Quaternion.Euler(0f, 0f, angDeg), webSubmesh, 0.80f, 0.96f);
                 }
 
-                // Decorative bolt heads around hub face (classic stylized engineering charm!)
+                // 轮毂端面装饰螺栓
                 int bolts = Mathf.Max(4, spokeCount);
                 float boltR = hubR * 0.72f;
                 for (int bIdx = 0; bIdx < bolts; bIdx++)
@@ -552,13 +511,11 @@ namespace CNC.TrainAR.Editor
                 }
             }
 
-            // 4. Stepped machined central drive shaft
+            // 阶梯式中心轴
             AddBeveledCylinder(center, shaftRadius, length + shaftOverhang * 2f, 20, 0.01f, axisZ, shaftSubmesh);
         }
 
-        /// <summary>
-        /// Builds a notched industrial gear / sprocket aligned along Z axis.
-        /// </summary>
+        /// <summary>生成齿轮或链轮外形。</summary>
         public void AddGearZ(Vector3 center, float pitchRadius, float thickness, int teeth,
             float toothHeight = 0.028f, float hubRadius = 0.06f, int submesh = 0)
         {
@@ -591,16 +548,14 @@ namespace CNC.TrainAR.Editor
             }
         }
 
-        /// <summary>
-        /// Sweeps a smooth circular or elliptical tube along a 3D polyline (for suction ducts, V-belts, and coiled cotton sliver!).
-        /// </summary>
+        /// <summary>沿路径扫掠圆形或椭圆形截面。</summary>
         public void AddSweptTube(Vector3[] path, float[] radii, int radialSegments = 16,
             int submesh = 0, bool closedLoop = false, bool capEnds = true, float uvVScale = 1f, float ao = 1f)
         {
             if (path == null || path.Length < 2) return;
             int count = path.Length;
 
-            // Compute parallel-transport frames (prevents twisting on 3D helices!)
+            // 平行移动局部标架，防止截面沿弯道突然翻转
             Vector3[] tangents = new Vector3[count];
             Vector3[] normals = new Vector3[count];
             Vector3[] binormals = new Vector3[count];
@@ -650,12 +605,7 @@ namespace CNC.TrainAR.Editor
                     Vector3 p11 = path[iNext] + (normals[iNext] * Mathf.Cos(a1) + binormals[iNext] * Mathf.Sin(a1)) * r1;
                     Vector3 p01 = path[iNext] + (normals[iNext] * Mathf.Cos(a0) + binormals[iNext] * Mathf.Sin(a0)) * r1;
 
-                    // Verify outward normal: normal x binormal = -tangent or +tangent?
-                    // binormal = tangent x normal -> so in right/left handed Unity:
-                    // tangent = +Z, normal = +X => binormal = Cross(Z, X) = +Y.
-                    // Going a0->a1 goes +X -> +Y (dA ≈ +Y), going i->iNext goes +Z.
-                    // Cross(p01 - p00, p10 - p00) = Cross(+Z, +Y) = -X (inward)!
-                    // Cross(p10 - p00, p01 - p00) = Cross(+Y, +Z) = +X (OUTWARD)!
+                    // 按法线和副法线检查朝向
                     AddQuadUV(p00, p10, p11, p01,
                         new Vector2(u0, v0), new Vector2(u1, v0), new Vector2(u1, v1), new Vector2(u0, v1),
                         submesh, ao);
@@ -664,7 +614,7 @@ namespace CNC.TrainAR.Editor
 
             if (capEnds && !closedLoop)
             {
-                // Start cap (normal -tangent[0])
+                // 首端法线与起始切向相反
                 float rStart = radii[0];
                 for (int s = 0; s < radialSegments; s++)
                 {
@@ -674,7 +624,7 @@ namespace CNC.TrainAR.Editor
                     Vector3 p1 = path[0] + (normals[0] * Mathf.Cos(a1) + binormals[0] * Mathf.Sin(a1)) * rStart;
                     AddTri(path[0], p1, p0, Vector2.zero, Vector2.right, Vector2.up, submesh, ao, ao, ao);
                 }
-                // End cap (normal +tangent[last])
+                // 末端法线沿终点切向
                 int last = count - 1;
                 float rEnd = radii[Mathf.Min(last, radii.Length - 1)];
                 for (int s = 0; s < radialSegments; s++)
@@ -688,10 +638,7 @@ namespace CNC.TrainAR.Editor
             }
         }
 
-        /// <summary>
-        /// Builds a thick ribbon / continuous carded cotton web sheet curving along a 2D XY path, spanning Z in [-halfWidth, +halfWidth].
-        /// Width can taper smoothly along the path (wide web on doffer -> narrow funnel into condenser trumpet!).
-        /// </summary>
+        /// <summary>沿路径构造带厚度的连续棉网。</summary>
         public void AddTaperedRibbonXY(Vector2[] pathXY, float[] halfWidthsZ, float thickness, int submesh = 0)
         {
             int count = pathXY.Length;
@@ -705,7 +652,7 @@ namespace CNC.TrainAR.Editor
                 Vector2 prev = pathXY[Mathf.Max(0, i - 1)];
                 Vector2 next = pathXY[Mathf.Min(count - 1, i + 1)];
                 Vector2 t = (next - prev).normalized;
-                normals[i] = new Vector2(-t.y, t.x); // upward/left normal in XY
+                normals[i] = new Vector2(-t.y, t.x); // 取 XY 平面切线左法线
             }
 
             float ht = thickness * 0.5f;
@@ -731,23 +678,20 @@ namespace CNC.TrainAR.Editor
                 Vector3 B1L = new Vector3(b1.x, b1.y, -w1);
                 Vector3 B1R = new Vector3(b1.x, b1.y,  w1);
 
-                // Top sheet (+normal)
+                // 正法线面
                 AddQuadUV(T0L, T0R, T1R, T1L,
                     new Vector2(0, v0), new Vector2(1, v0), new Vector2(1, v1), new Vector2(0, v1), submesh, 1.0f);
-                // Bottom sheet (-normal)
+                // 负法线面
                 AddQuadUV(B0R, B0L, B1L, B1R,
                     new Vector2(1, v0), new Vector2(0, v0), new Vector2(0, v1), new Vector2(1, v1), submesh, 0.85f);
-                // Front edge (+Z)
+                // 前边缘
                 AddQuad(B0R, B1R, T1R, T0R, submesh, 0.92f, 0.92f, 1f, 1f, 1.5f);
-                // Back edge (-Z)
+                // 后边缘
                 AddQuad(T0L, T1L, B1L, B0L, submesh, 1f, 1f, 0.92f, 0.92f, 1.5f);
             }
         }
 
-        /// <summary>
-        /// Builds a soft sculpted stack of organic billowing cotton batt fleece folds
-        /// (continuous smooth superellipsoid cushions — zero discrete bead spheres!).
-        /// </summary>
+        /// <summary>以扰动曲面生成蓬松棉层。</summary>
         public void AddFluffyCottonSlab(Vector3 center, Vector3 size, int submesh = 0)
         {
             int layers = 6;
@@ -778,20 +722,20 @@ namespace CNC.TrainAR.Editor
 
             Vector3 Eval(float u, float v)
             {
-                float theta = u * Mathf.PI * 2f; // around Y
-                float phi = (v - 0.5f) * Mathf.PI; // -pi/2 .. +pi/2
+                float theta = u * Mathf.PI * 2f; // 绕 Y 轴旋转
+                float phi = (v - 0.5f) * Mathf.PI; // 纬度范围为 -π/2 至 π/2
 
                 float cp = Mathf.Cos(phi);
                 float sp = Mathf.Sin(phi);
                 float ct = Mathf.Cos(theta);
                 float st = Mathf.Sin(theta);
 
-                // Superellipsoid exponent (p = 0.55 gives soft boxy cushion that fills the chute snugly!)
+                // 用超椭球指数控制圆角程度
                 float sx = Mathf.Sign(ct * cp) * Mathf.Pow(Mathf.Abs(ct * cp) + 1e-5f, 0.58f);
                 float sy = Mathf.Sign(sp) * Mathf.Pow(Mathf.Abs(sp) + 1e-5f, 0.65f);
                 float sz = Mathf.Sign(st * cp) * Mathf.Pow(Mathf.Abs(st * cp) + 1e-5f, 0.58f);
 
-                // Gentle organic fleece undulation (billowing soft tufts without sharp creases)
+                // 叠加轻微起伏表现棉絮
                 float puff = 1f
                     + 0.055f * Mathf.Sin(theta * 3f + seed) * cp
                     + 0.035f * Mathf.Cos(theta * 5f - phi * 2f + seed * 1.7f) * cp;
@@ -816,7 +760,7 @@ namespace CNC.TrainAR.Editor
                     Vector3 p11 = Eval(u1, v1);
                     Vector3 p01 = Eval(u0, v1);
 
-                    // Verified outward winding for (cos(theta), sin(phi), sin(theta)): (p00, p01, p11, p10) points OUTWARD!
+                    // 按曲面参数确定外侧绕序
                     AddTri(p00, p01, p11, new Vector2(u0 * 2f, v0), new Vector2(u0 * 2f, v1), new Vector2(u1 * 2f, v1), submesh, ao0, ao1, ao1);
                     AddTri(p00, p11, p10, new Vector2(u0 * 2f, v0), new Vector2(u1 * 2f, v1), new Vector2(u1 * 2f, v0), submesh, ao0, ao1, ao0);
                 }
@@ -873,7 +817,7 @@ namespace CNC.TrainAR.Editor
                 Vector3 pa = center + Vector3.Scale(verts[a], radii);
                 Vector3 pb = center + Vector3.Scale(verts[b], radii);
                 Vector3 pc = center + Vector3.Scale(verts[c], radii);
-                // Ensure outward winding relative to center
+                // 相对中心检查外法线
                 Vector3 n = Vector3.Cross(pb - pa, pc - pa);
                 Vector3 radial = ((pa + pb + pc) / 3f) - center;
                 if (Vector3.Dot(n, radial) < 0f)
@@ -887,17 +831,13 @@ namespace CNC.TrainAR.Editor
             }
         }
 
-        /// <summary>
-        /// Compiles triangles into a clean Unity Mesh with automatic crease-angle normal splitting:
-        /// smooth curved surfaces stay silky smooth, while sharp mechanical edges > creaseAngleDeg
-        /// split cleanly so URP DepthNormals draws razor-sharp TrainAR ink crease lines!
-        /// </summary>
+        /// <summary>汇总各材质槽的三角形并生成网格。</summary>
         public Mesh BuildMesh(string name, float creaseAngleDeg = 38f)
         {
             float cosThresh = Mathf.Cos(creaseAngleDeg * Mathf.Deg2Rad);
             int triCount = _tris.Count;
 
-            // Compute face normals
+            // 计算面法线
             Vector3[] faceNormals = new Vector3[triCount];
             for (int i = 0; i < triCount; i++)
             {
@@ -905,8 +845,8 @@ namespace CNC.TrainAR.Editor
                 faceNormals[i] = Vector3.Cross(t.p1 - t.p0, t.p2 - t.p0).normalized;
             }
 
-            // Spatial bucket for vertex welding & crease-aware normal smoothing
-            const float quant = 2000f; // 0.5mm precision
+            // 按空间分桶查找可焊接顶点，保留锐边
+            const float quant = 2000f; // 精度为 0.5 毫米
             var posBuckets = new Dictionary<Vector3Int, List<(int triIdx, int corner)>>(triCount);
 
             Vector3Int Key(Vector3 p) => new Vector3Int(
@@ -1020,7 +960,7 @@ namespace CNC.TrainAR.Editor
                     int next = avail[(i + 1) % avail.Count];
 
                     Vector2 a = pts[prev], b = pts[curr], c = pts[next];
-                    if (Cross2D(b - a, c - a) <= 1e-6f) continue; // reflex vertex
+                    if (Cross2D(b - a, c - a) <= 1e-6f) continue; // 凹顶点
 
                     bool inside = false;
                     for (int j = 0; j < avail.Count; j++)

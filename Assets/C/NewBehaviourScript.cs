@@ -1,5 +1,6 @@
 using UnityEngine;
 
+/// <summary>按时间间隔生成质检样品，以随机判定模拟分流。</summary>
 public class NewBehaviourScript : MonoBehaviour
 {
     public GameObject obj;
@@ -41,6 +42,6 @@ public class NewBehaviourScript : MonoBehaviour
             mr.material.color = qualified ? Color.green : Color.red;
 
         CNC.DigitalTwin.SimulationState.Instance?.RecordInspectionResult(qualified);
-        Destroy(o, 25f); // Prevent unbounded memory leak
+        Destroy(o, 25f); // 定时回收检测样品，避免场景对象持续累积
     }
 }

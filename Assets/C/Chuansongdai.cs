@@ -1,12 +1,13 @@
 using UnityEngine;
 
+/// <summary>按全厂倍速沿局部横向输送卷料。</summary>
 public class Chuansongdai : MonoBehaviour
 {
     public float speed;
 
     private void OnCollisionStay(Collision collision)
     {
-        // Only convey textile material items — NEVER push the player!
+        // 只输送卷料，避免推动漫游角色
         string t = collision.transform.tag;
         if (t != "Juan" && t != "Qualified" && t != "Unqualified")
             return;

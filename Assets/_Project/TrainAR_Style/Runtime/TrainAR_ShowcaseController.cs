@@ -17,17 +17,12 @@ namespace CNC.TrainAR
 
     public enum FaultScenarioType
     {
-        CalenderJam = 0,    // A. 喇叭口堵花 / 大压辊绕花
-        NepGaugeDrift = 1,  // B. 锡林-盖板隔距漂移 / 棉结超标
-        CanOverflow = 2     // C. 条筒满筒预警与溢条卡阻
+        CalenderJam = 0,    // 工况 A，喇叭口堵花或压辊绕花
+        NepGaugeDrift = 1,  // 工况 B，隔距漂移或棉结超标
+        CanOverflow = 2     // 工况 C，满筒预警与溢条卡阻
     }
 
-    /// <summary>
-    /// Minimalist Cinema Guide Frontend (方案一 · 放大高可读字号 + 可点击设备科普卡 + 渐进式信息披露):
-    /// - Removed noisy 3D hover tooltip completely.
-    /// - Top-left displays clickable equipment name 「高产梳棉机」 (opens full equipment encyclopedia & safety notes).
-    /// - Generous card sizing (1360px cinema bar) & crisp 18-25px typography across all 3 stages.
-    /// </summary>
+    /// <summary>独立梳棉展示场景的教学界面，主车间通过统一单机入口管理实训。</summary>
     public class TrainAR_ShowcaseController : MonoBehaviour
     {
         [Header("Scene References")]
@@ -58,25 +53,25 @@ namespace CNC.TrainAR
         public float minDistance = 2.0f;
         public float maxDistance = 12.5f;
 
-        // Camera state
+        // 相机参数
         private Vector3 _pivot, _targetPivot;
         private float _yaw, _targetYaw, _pitch, _targetPitch, _distance, _targetDistance;
         private Vector3 _mouseDownPos;
         private bool _dragged;
 
-        // Progressive disclosure toggles (HIDDEN by default!)
+        // 默认收起辅助面板
         private bool _detailsOpen = false;
         private bool _toolsOpen = false;
         private bool _deviceInfoOpen = false;
 
-        // 3-Stage linear flow state
+        // 三阶段学习状态
         private TrainingModule _activeModule = TrainingModule.Structure;
 
-        // Stage 1: Structure & Safety
+        // 结构与安全认知
         private int _structureIdx = 0;
         private readonly HashSet<int> _visitedStructures = new HashSet<int>();
 
-        // Stage 2: Fault & Precursor SOP Simulator
+        // 故障预警与标准操作
         private FaultScenarioType _faultScenario = FaultScenarioType.CalenderJam;
         private bool _faultEscalatedToRed = true;
         private int _faultSopStep = 0;
@@ -87,11 +82,11 @@ namespace CNC.TrainAR
         private string _faultFeedbackMsg = "";
         private readonly HashSet<FaultScenarioType> _passedFaultScenarios = new HashSet<FaultScenarioType>();
 
-        // Stage 3: Assessment
+        // 考核答题
         private int _quizIdx = 0;
         private readonly Dictionary<int, int> _quizAnswers = new Dictionary<int, int>();
 
-        // Root HUD refs
+        // 画布与根节点
         private Canvas _hudCanvas;
         private bool _uiBuilt;
         private Material _crispRegularMat;
@@ -105,26 +100,26 @@ namespace CNC.TrainAR
         private TextMeshProUGUI _toolsToggleBtnText;
         private GameObject _toolsPopover;
 
-        // Collapsible View Tool Buttons
+        // 可折叠的视角工具
         private Button[] _viewModeButtons;
         private TextMeshProUGUI _playBtnText;
         private TextMeshProUGUI _styleBtnText;
         private TextMeshProUGUI _canFillBtnText;
 
-        // Bottom-Center Cinema Stack
+        // 底部操作区
         private GameObject _violationBannerGo;
         private TextMeshProUGUI _violationBannerText;
         private GameObject _detailsDrawerGo;
         private GameObject[] _detailStageRoots;
         private GameObject[] _stripStageRoots;
 
-        // Stage 1 Refs
+        // 结构控件
         private TextMeshProUGUI _s1StripTitle, _s1StripSubtitle, _s1DetailBtnText, _s1NextBtnText;
         private Button _s1PrevBtn, _s1NextBtn;
         private Button[] _s1StepChips;
         private TextMeshProUGUI _s1DetailFlow, _s1DetailSummary, _s1DetailSafety;
 
-        // Stage 2 Refs
+        // 排障控件
         private TextMeshProUGUI _s2StripTitle, _s2StripPrompt, _s2DetailBtnText;
         private Button _s2StopBtn, _s2ClearBtn, _s2RecoverBtn, _s2AdvanceBtn;
         private TextMeshProUGUI _s2StopText, _s2ClearText, _s2RecoverText, _s2AdvanceText;
@@ -133,13 +128,13 @@ namespace CNC.TrainAR
         private TextMeshProUGUI _s2MonRpm, _s2MonDoffer, _s2MonGauge, _s2DetailFeedback;
         private TextMeshProUGUI[] _s2StepTexts;
 
-        // Stage 3 Refs
+        // 考核控件
         private TextMeshProUGUI _s3StripQuestion, _s3DetailBtnText, _s3NextBtnText;
         private Button[] _s3OptBtns;
         private TextMeshProUGUI[] _s3OptTexts;
         private TextMeshProUGUI _s3DetailExplain, _s3DetailScore;
 
-        // High-Contrast VisionOS Glass Palette
+        // 高对比度界面配色
         private static readonly Color ColWhite = new Color(0.97f, 0.985f, 1.0f, 1f);
         private static readonly Color ColSub = new Color(0.82f, 0.89f, 0.96f, 1f);
         private static readonly Color ColSky = new Color(0.24f, 0.78f, 1.0f, 1f);
@@ -291,8 +286,7 @@ namespace CNC.TrainAR
 
         private void EnsureCrispFontMaterials()
         {
-            // Eliminate Triple-Bolding blur: clone dedicated runtime TMP materials with crisp SDF sharpness
-            // and clean stroke separation (_FaceDilate = -0.025f, _Sharpness = 0.42f) without altering shared assets!
+            // 运行时复制字体材质，避免多次加粗导致笔画模糊
             if (_crispRegularMat == null && uiFont != null && uiFont.material != null)
             {
                 _crispRegularMat = new Material(uiFont.material);
@@ -439,9 +433,7 @@ namespace CNC.TrainAR
             if (cardingAnimator != null) cardingAnimator.SetFocusedPart("");
         }
 
-        // =========================================================================
-        // PROGRESSIVE DISCLOSURE TOGGLES ("藏信息")
-        // =========================================================================
+        // 按需展开面板
         public void SetDeviceInfoOpen(bool open)
         {
             _deviceInfoOpen = open;
@@ -487,9 +479,7 @@ namespace CNC.TrainAR
                 LayoutRebuilder.ForceRebuildLayoutImmediate(rt);
         }
 
-        // =========================================================================
-        // 3-STAGE LINEAR PROGRESSION
-        // =========================================================================
+        // 阶段切换
         public void SwitchTrainingModule(TrainingModule module)
         {
             _activeModule = module;
@@ -556,9 +546,7 @@ namespace CNC.TrainAR
             }
         }
 
-        // =========================================================================
-        // STAGE 1: STRUCTURE & SAFETY COGNITION
-        // =========================================================================
+        // 结构与安全认知
         public void SelectStructureStage(int idx)
         {
             _structureIdx = Mathf.Clamp(idx, 0, StructureStages.Length - 1);
@@ -593,9 +581,7 @@ namespace CNC.TrainAR
             else SwitchTrainingModule(TrainingModule.FaultOps);
         }
 
-        // =========================================================================
-        // STAGE 2: 3D FAULT & PRECURSOR SOP SIMULATOR
-        // =========================================================================
+        // 故障及预警处置模拟
         public void StartFaultScenario(FaultScenarioType scenario, bool escalatedToRed)
         {
             _faultScenario = scenario;
@@ -917,9 +903,7 @@ namespace CNC.TrainAR
             SetPillButtonStyle(_s2AdvanceBtn, false, _faultResolved);
         }
 
-        // =========================================================================
-        // STAGE 3: OPERATOR SAFETY ASSESSMENT
-        // =========================================================================
+        // 操作考核
         public void SelectQuizQuestion(int idx)
         {
             _quizIdx = Mathf.Clamp(idx, 0, QuizItems.Length - 1);
@@ -996,7 +980,7 @@ namespace CNC.TrainAR
             }
         }
 
-        // --- VIEW TOOLS ---
+        // 观察工具
         public void SelectViewMode(TrainARViewMode mode)
         {
             if (cardingAnimator != null) cardingAnimator.SetViewMode(mode);
@@ -1030,9 +1014,7 @@ namespace CNC.TrainAR
                 SetPillButtonStyle(_viewModeButtons[i], i == (int)cardingAnimator.viewMode, false);
         }
 
-        // =========================================================================
-        // 方案一 HUD BUILDER (BIG READABLE TYPOGRAPHY + CLICKABLE DEVICE ENCYCLOPEDIA!)
-        // =========================================================================
+        // 构建教学界面与设备资料卡
         public Canvas BuildTrainingStudioHud(bool forceScreenSpaceCamera = false)
         {
             if (_uiBuilt && _hudCanvas != null) return _hudCanvas;
@@ -1062,7 +1044,7 @@ namespace CNC.TrainAR
             scaler.referenceResolution = new Vector2(1920, 1080);
             scaler.matchWidthOrHeight = 0.5f;
 
-            // --- 1. TOP-LEFT FROSTED-GLASS DOCK (Matches Bottom Cinema Bar Glass Base!) ---
+            // 左上操作区
             var topLeftDock = CreateGlassPanel(canvasGo.transform, "TopLeftGlassDock", spCardGlass, ColGlassBg,
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(24, -18), new Vector2(564, 64));
@@ -1083,11 +1065,11 @@ namespace CNC.TrainAR
             stagePill.AddComponent<LayoutElement>().preferredWidth = 350;
             _topStageText = CreateCenteredLabel(stagePill.transform, "<color=#38BDF8>阶段 1/3 · 安全与结构</color>   ● ○ ○", 18, true, ColWhite);
 
-            // --- 1B. SPACIOUS 2-COLUMN EQUIPMENT ENCYCLOPEDIA & PRECAUTIONS POPOVER ---
+            // 双栏设备百科与注意事项
             _deviceInfoPopover = BuildDeviceInfoPopover(canvasGo.transform);
             _deviceInfoPopover.SetActive(false);
 
-            // --- 2. TOP-RIGHT FROSTED-GLASS DOCK (Matches Bottom Cinema Bar Glass Base!) ---
+            // 右上操作区
             var topRightDock = CreateGlassPanel(canvasGo.transform, "TopRightGlassDock", spCardGlass, ColGlassBg,
                 new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
                 new Vector2(-24, -18), new Vector2(388, 64));
@@ -1109,7 +1091,7 @@ namespace CNC.TrainAR
             toolsBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 164;
             _toolsToggleBtnText.color = ColWhite;
 
-            // --- 3. HIDDEN COLLAPSIBLE VIEW TOOLS POPOVER ---
+            // 可折叠的观察工具
             _toolsPopover = CreateGlassPanel(canvasGo.transform, "ToolsPopover", spCardGlass, ColGlassBg,
                 new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
                 new Vector2(-24, -92), new Vector2(332, 266));
@@ -1139,7 +1121,7 @@ namespace CNC.TrainAR
             resetBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 42;
             _toolsPopover.SetActive(false);
 
-            // --- 4. BOTTOM-CENTER CINEMA GUIDE STACK (Wider 1360px + Big Effortless Typography!) ---
+            // 底部居中引导栏
             var stackGo = new GameObject("BottomCinemaStack", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
             stackGo.transform.SetParent(canvasGo.transform, false);
             var stRt = stackGo.GetComponent<RectTransform>();
@@ -1161,7 +1143,7 @@ namespace CNC.TrainAR
             csf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
             csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            // 4A. High-Contrast Crimson Safety Violation Alert Strip
+            // 红色违规提示
             _violationBannerGo = CreateGlassPanel(stackGo.transform, "SafetyViolationBanner", spPillActiveWhite, new Color(0.78f, 0.14f, 0.18f, 0.96f),
                 Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             _violationBannerGo.GetComponent<UIImage>().color = new Color(0.78f, 0.14f, 0.18f, 0.96f);
@@ -1169,7 +1151,7 @@ namespace CNC.TrainAR
             _violationBannerText = CreateCenteredLabel(_violationBannerGo.transform, "", 20, true, ColWhite);
             _violationBannerGo.SetActive(false);
 
-            // 4B. Collapsible Detail Drawer (Generous 244px height, 18-20px fonts!)
+            // 可折叠详情抽屉
             _detailsDrawerGo = CreateGlassPanel(stackGo.transform, "ExpandableDetailsDrawer", spCardGlass, ColGlassBg,
                 Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             _detailsDrawerGo.AddComponent<LayoutElement>().preferredHeight = 244;
@@ -1179,7 +1161,7 @@ namespace CNC.TrainAR
             _detailStageRoots[2] = BuildStage3Details(_detailsDrawerGo.transform);
             _detailsDrawerGo.SetActive(false);
 
-            // 4C. Main Cinema Strip (Generous 26px padding, big crisp 19-25px fonts!)
+            // 主操作栏
             var mainStrip = CreateGlassPanel(stackGo.transform, "MainCinemaStrip", spCardGlass, ColGlassBg,
                 Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             var msCsf = mainStrip.AddComponent<ContentSizeFitter>();
@@ -1194,7 +1176,7 @@ namespace CNC.TrainAR
             return _hudCanvas;
         }
 
-        // --- SPACIOUS 2-COLUMN EQUIPMENT ENCYCLOPEDIA & SAFETY PRECAUTIONS POPOVER ---
+        // 双栏设备资料
         private GameObject BuildDeviceInfoPopover(Transform parent)
         {
             var card = CreateGlassPanel(parent, "DeviceInfoPopover", spCardGlass, ColGlassBg,
@@ -1202,7 +1184,7 @@ namespace CNC.TrainAR
                 new Vector2(24, -92), new Vector2(1140, 742));
             AddVLayout(card, 14, new RectOffset(24, 24, 20, 20));
 
-            // Header row + Close button
+            // 标题与关闭按钮
             var hdr = CreateHRow(card.transform, 42, 12);
             hdr.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
             var title = CreateBlockText(hdr.transform, "高产梳棉机（清梳联核心单机 · ST-03）  设备深度科普与上岗须知", 24, true, ColWhite, 42);
@@ -1210,10 +1192,10 @@ namespace CNC.TrainAR
             var closeBtn = CreatePillButton(hdr.transform, "收起 ×", 18, () => SetDeviceInfoOpen(false), out _);
             closeBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 112;
 
-            // 2-Column Main Content Body (Exact 50/50 split -> zero uneven wrapping!)
+            // 左右等宽分栏
             var cols = CreateHRow(card.transform, 646, 18);
 
-            // LEFT COLUMN: Encyclopedia + 6-Stage Anatomy & Rated Specs
+            // 左栏展示结构和额定参数
             var leftCol = new GameObject("LeftEncyclopediaCol", typeof(RectTransform));
             leftCol.transform.SetParent(cols.transform, false);
             var lcLe = leftCol.AddComponent<LayoutElement>();
@@ -1245,7 +1227,7 @@ namespace CNC.TrainAR
             s2Txt.alignment = TextAlignmentOptions.TopLeft;
             s2Txt.lineSpacing = 6f;
 
-            // RIGHT COLUMN: 5 Critical Safety/Ops Precautions + Precursor Quick-Lookup
+            // 右栏展示注意事项与故障前兆
             var rightCol = new GameObject("RightSafetyCol", typeof(RectTransform));
             rightCol.transform.SetParent(cols.transform, false);
             var rcLe = rightCol.AddComponent<LayoutElement>();
@@ -1279,7 +1261,7 @@ namespace CNC.TrainAR
             return card;
         }
 
-        // --- STAGE 1: CINEMA STRIP + HIDDEN DETAILS (BIG READABLE FONTS) ---
+        // 结构步骤和详情
         private GameObject BuildStage1Strip(Transform parent)
         {
             var row = CreateHRow(parent, 94, 20);
@@ -1357,7 +1339,7 @@ namespace CNC.TrainAR
             return wrap;
         }
 
-        // --- STAGE 2: CINEMA STRIP + HIDDEN FAULT DETAILS (BIG READABLE FONTS) ---
+        // 排障操作和详情
         private GameObject BuildStage2Strip(Transform parent)
         {
             var row = CreateHRow(parent, 94, 18);
@@ -1435,7 +1417,7 @@ namespace CNC.TrainAR
             return wrap;
         }
 
-        // --- STAGE 3: BIG, EFFORTLESSLY READABLE QUIZ STRIP (DIRECT FIX FOR IMAGE 3!) ---
+        // 试题与答题选项
         private GameObject BuildStage3Strip(Transform parent)
         {
             var col = new GameObject("Strip_Stage3", typeof(RectTransform));
@@ -1493,7 +1475,7 @@ namespace CNC.TrainAR
             return wrap;
         }
 
-        // --- UI PRIMITIVE HELPERS ---
+        // 控件创建工具
         private static GameObject CreateFullChild(Transform parent, string name, float padX, float padY)
         {
             var go = new GameObject(name, typeof(RectTransform));
@@ -1601,14 +1583,13 @@ namespace CNC.TrainAR
             var chosenFont = (bold && uiFontBold != null) ? uiFontBold : uiFont;
             if (chosenFont != null) tmp.font = chosenFont;
 
-            // Use razor-sharp custom cloned material (_FaceDilate = -0.025, _Sharpness = 0.42)
-            // and NEVER stack synthetic FontStyles.Bold onto an already-Bold Chinese SDF font!
+            // 使用单独的字体材质控制笔画膨胀
             var crispMat = (bold && _crispBoldMat != null) ? _crispBoldMat : _crispRegularMat;
             if (crispMat != null) tmp.fontSharedMaterial = crispMat;
 
             tmp.text = text;
             tmp.fontSize = fontSize;
-            tmp.fontStyle = FontStyles.Normal; // Bold weight already comes from CNC_Sans_Bold_SDF!
+            tmp.fontStyle = FontStyles.Normal; // 粗体字形已由字体资源提供
             tmp.characterSpacing = 1.0f;
             tmp.color = color;
             tmp.enableWordWrapping = true;

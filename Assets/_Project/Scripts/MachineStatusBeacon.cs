@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace CNC.DigitalTwin
 {
-    /// <summary>
-    /// Controls a 3D industrial 3-color signal tower light mounted at a station.
-    /// Green = running, Amber = standby/paused, Cyan pulse = focused/inspecting.
-    /// </summary>
+    /// <summary>根据工位运行状态切换三色信号灯的材质和发光效果。</summary>
     public class MachineStatusBeacon : MonoBehaviour
     {
         public int stationIndex;

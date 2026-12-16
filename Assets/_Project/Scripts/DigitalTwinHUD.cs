@@ -8,12 +8,7 @@ using UIImage = UnityEngine.UI.Image;
 
 namespace CNC.DigitalTwin
 {
-    /// <summary>
-    /// Style A (Apple VisionOS Spatial Frosted Glass) Unified Digital Twin Dashboard & Visual Teaching Studio HUD.
-    /// - Dashboard Mode: Crisp high-contrast floating KPI island, telemetry inspector, and process dock.
-    /// - Teaching Mode: Dedicated classroom-grade 9-step visual spinning flowchart ribbon + large-typography
-    ///   material transformation diagram (Input -> Action -> Output) + 3 clean study tabs (Principle / Equipment / Quiz).
-    /// </summary>
+    /// <summary>工厂总览界面。绑定运行控制、视角切换和遥测事件，保留旧教学面板的序列化引用。</summary>
     public class DigitalTwinHUD : MonoBehaviour
     {
         public static DigitalTwinHUD Instance { get; private set; }
@@ -140,6 +135,7 @@ namespace CNC.DigitalTwin
         public TextMeshProUGUI btnSpeedCycleLabel;
         public Button btnCollapseSidePanels;
         public TextMeshProUGUI btnCollapseLabel;
+        public Button btnBatchJourney;
 
         [Header("Overlays & Modals")]
         public GameObject crosshairObject;
@@ -169,8 +165,18 @@ namespace CNC.DigitalTwin
         public Color colorSlotOn = new Color(0.22f, 0.74f, 0.97f, 0.90f);
         public Color colorSlotOff = new Color(1.0f, 1.0f, 1.0f, 0.14f);
 
+        [Header("Unified Minimalist Single-Machine Mode")]
+        [Tooltip("When true, old right-hand device wall, old teaching walls & noisy hover tooltip are replaced by UnifiedSingleMachineHUD.")]
+        public bool useMinimalistSingleMachineHUD = true;
+
+        private float _walkHintUntil = -1;
+        private int _clockSecond = -1;
+        private readonly UIImage[] _flowStates = new UIImage[9];
         private bool _hudHidden;
+        private bool _singleMachineOverlayActive;
         private bool _sidePanelsCollapsed;
+        private Material _crispRegMat;
+        private Material _crispBoldMat;
         private int _displayedStationIndex = 0;
         private int _activeTeachTab = 0;
         private readonly float[] _speeds = { 0.5f, 1.0f, 2.0f, 4.0f };
@@ -182,13 +188,61 @@ namespace CNC.DigitalTwin
             Instance = this;
         }
 
+        private TextMeshProUGUI _trainingSummary;
+
+        // 复用总览标题右侧留白，不依赖已隐藏的旧教学面板，也无需重新生成场景。
+        private void CreateTrainingSummary()
+        {
+            if (!useMinimalistSingleMachineHUD || dashboardLeftContent == null || statusSummaryText == null) return;
+            _trainingSummary = Instantiate(statusSummaryText, dashboardLeftContent.transform, false);
+            _trainingSummary.name = "TrainingSummary";
+            _trainingSummary.raycastTarget = false;
+            _trainingSummary.fontSize = 14;
+            _trainingSummary.enableAutoSizing = false;
+            _trainingSummary.enableWordWrapping = false;
+            _trainingSummary.alignment = TextAlignmentOptions.MidlineRight;
+            _trainingSummary.color = IndustrialUITheme.Secondary;
+            var rt = _trainingSummary.rectTransform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = Vector2.one;
+            rt.anchoredPosition = new Vector2(0, 3);
+            rt.sizeDelta = new Vector2(190, 30);
+        }
+
+        private void HandleInteractionChanged(InteractionMode mode, int station)
+        {
+            if (mode == InteractionMode.Tour && station >= 0)
+                _displayedStationIndex = station;
+            RefreshAllStates();
+        }
+
+        private void HandleRoofChanged(bool _) => RefreshHeaderButtons();
+
+        private void RefreshTrainingSummary(TrainingChanged _)
+        {
+            var sim = SimulationState.Instance;
+            if (sim == null) return;
+            int count = sim.stationLearned.Length;
+            int learned = sim.GetLearnedCount();
+            int passed = sim.GetQuizPassedCount();
+            if (_trainingSummary != null) _trainingSummary.text = $"已学 {learned}/{count} · 当前通过 {passed}/{count}";
+            if (teachingProgressText != null) teachingProgressText.text = $"已学 {learned}/{count}  ·  通过 {passed}/{count}";
+            if (teachingProgressBar != null) teachingProgressBar.fillAmount = learned / (float)count;
+            RefreshTeachingFlowStepStyles();
+        }
+
         private void Start()
         {
+            for (int i=0; i<_flowStates.Length && i<flowNodeButtons.Length; i++)
+                if (flowNodeButtons[i]) _flowStates[i] = flowNodeButtons[i].transform.Find("State")?.GetComponent<UIImage>();
             BindButtons();
+            CreateTrainingSummary();
 
             var sim = SimulationState.Instance;
             if (sim != null)
             {
+                sim.Interaction.Changed += HandleInteractionChanged;
+                sim.OnTrainingChanged += RefreshTrainingSummary;
+                RefreshTrainingSummary(default);
                 sim.OnModeChanged += HandleModeChanged;
                 sim.OnStationSelected += HandleStationSelected;
                 sim.OnSimulationChanged += RefreshAllStates;
@@ -201,7 +255,7 @@ namespace CNC.DigitalTwin
             {
                 cam.OnViewModeChanged += HandleViewModeChanged;
                 cam.OnHallChanged += HandleHallChanged;
-                cam.OnRoofCutawayChanged += _ => RefreshHeaderButtons();
+                cam.OnRoofCutawayChanged += HandleRoofChanged;
             }
 
             if (MachineRaycaster.Instance != null)
@@ -221,13 +275,59 @@ namespace CNC.DigitalTwin
             RefreshAllStates();
             RefreshLiveTelemetry();
             RefreshLogs();
+            ApplyCrispFontMaterialsToHud();
+        }
+
+        private void ApplyCrispFontMaterialsToHud()
+        {
+            var canvas = GetComponent<Canvas>();
+            if (canvas != null) canvas.pixelPerfect = true;
+
+            foreach (var tmp in GetComponentsInChildren<TextMeshProUGUI>(true))
+            {
+                if (tmp == null || tmp.font == null || tmp.font.material == null) continue;
+                bool isBoldAsset = tmp.font.name.IndexOf("Bold", StringComparison.OrdinalIgnoreCase) >= 0;
+                if (isBoldAsset)
+                {
+                    if (_crispBoldMat == null)
+                    {
+                        _crispBoldMat = new Material(tmp.font.material);
+                        if (_crispBoldMat.HasProperty("_FaceDilate")) _crispBoldMat.SetFloat("_FaceDilate", -0.03f);
+                        if (_crispBoldMat.HasProperty("_Sharpness")) _crispBoldMat.SetFloat("_Sharpness", 0.45f);
+                        if (_crispBoldMat.HasProperty("_OutlineWidth")) _crispBoldMat.SetFloat("_OutlineWidth", 0f);
+                    }
+                    tmp.fontMaterial = _crispBoldMat;
+                }
+                else
+                {
+                    if (_crispRegMat == null)
+                    {
+                        _crispRegMat = new Material(tmp.font.material);
+                        if (_crispRegMat.HasProperty("_FaceDilate")) _crispRegMat.SetFloat("_FaceDilate", -0.02f);
+                        if (_crispRegMat.HasProperty("_Sharpness")) _crispRegMat.SetFloat("_Sharpness", 0.42f);
+                        if (_crispRegMat.HasProperty("_OutlineWidth")) _crispRegMat.SetFloat("_OutlineWidth", 0f);
+                    }
+                    tmp.fontMaterial = _crispRegMat;
+                }
+                tmp.fontStyle = FontStyles.Normal;
+            }
+        }
+
+        public void SetSingleMachineOverlayActive(bool active)
+        {
+            _singleMachineOverlayActive = active;
+            ApplyModePanelVisibility();
         }
 
         private void OnDestroy()
         {
+            if (_crispRegMat != null) Destroy(_crispRegMat);
+            if (_crispBoldMat != null) Destroy(_crispBoldMat);
             var sim = SimulationState.Instance;
             if (sim != null)
             {
+                sim.Interaction.Changed -= HandleInteractionChanged;
+                sim.OnTrainingChanged -= RefreshTrainingSummary;
                 sim.OnModeChanged -= HandleModeChanged;
                 sim.OnStationSelected -= HandleStationSelected;
                 sim.OnSimulationChanged -= RefreshAllStates;
@@ -239,6 +339,7 @@ namespace CNC.DigitalTwin
             {
                 cam.OnViewModeChanged -= HandleViewModeChanged;
                 cam.OnHallChanged -= HandleHallChanged;
+                cam.OnRoofCutawayChanged -= HandleRoofChanged;
             }
             if (MachineRaycaster.Instance != null)
                 MachineRaycaster.Instance.OnHoverChanged -= HandleHoverChanged;
@@ -246,11 +347,21 @@ namespace CNC.DigitalTwin
 
         private void Update()
         {
-            if (clockText != null)
-                clockText.text = DateTime.Now.ToString("HH:mm:ss");
+            if (fpsHintBanner != null && fpsHintBanner.activeSelf && _walkHintUntil >= 0 &&
+                Time.unscaledTime >= _walkHintUntil) fpsHintBanner.SetActive(false);
+
+            var now = DateTime.Now;
+            if (clockText != null && _clockSecond != now.Second)
+            {
+                _clockSecond = now.Second;
+                clockText.text = now.ToString("HH:mm:ss");
+            }
 
             if (Input.GetKeyDown(KeyCode.H))
                 ToggleHudVisibility();
+
+            if (!_singleMachineOverlayActive && Input.GetKeyDown(KeyCode.J))
+                CNC.FactoryUpgrade.BatchJourneyController.Instance?.StartJourney(0f, false);
 
             if (hoverTooltipRoot != null && hoverTooltipRoot.activeSelf && Cursor.lockState != CursorLockMode.Locked)
                 hoverTooltipRoot.transform.position = Input.mousePosition + new Vector3(18f, -24f, 0f);
@@ -330,15 +441,20 @@ namespace CNC.DigitalTwin
             {
                 _sidePanelsCollapsed = !_sidePanelsCollapsed;
                 ApplyModePanelVisibility();
-                if (btnCollapseLabel != null) btnCollapseLabel.text = _sidePanelsCollapsed ? "展开" : "极简";
+                if (btnCollapseLabel != null) btnCollapseLabel.text = _sidePanelsCollapsed ? "展开数据" : "收起数据";
             });
 
-            // Teaching Tabs
+            if (btnBatchJourney != null) btnBatchJourney.onClick.AddListener(() =>
+            {
+                CNC.FactoryUpgrade.BatchJourneyController.Instance?.StartJourney(0f, false);
+            });
+
+            // 教学选项卡
             if (btnTeachTabPrinciple != null) btnTeachTabPrinciple.onClick.AddListener(() => SelectTeachingTab(0));
             if (btnTeachTabEquipment != null) btnTeachTabEquipment.onClick.AddListener(() => SelectTeachingTab(1));
             if (btnTeachTabQuiz != null) btnTeachTabQuiz.onClick.AddListener(() => SelectTeachingTab(2));
 
-            // Teaching Prev / AutoTour / Next
+            // 教学上一步、巡检与下一步
             if (btnPrevStation != null) btnPrevStation.onClick.AddListener(() =>
             {
                 int prev = (_displayedStationIndex - 1 + 9) % 9;
@@ -420,7 +536,13 @@ namespace CNC.DigitalTwin
         public void ToggleHudVisibility()
         {
             _hudHidden = !_hudHidden;
-            if (hudMainContainer != null) hudMainContainer.SetActive(!_hudHidden);
+            ApplyModePanelVisibility();
+        }
+
+        private void ShowWalkHint(bool visible)
+        {
+            if (visible && _walkHintUntil < 0) _walkHintUntil = Time.unscaledTime + 5;
+            fpsHintBanner.SetActive(visible && Time.unscaledTime < _walkHintUntil);
         }
 
         private void ApplyModePanelVisibility()
@@ -428,6 +550,31 @@ namespace CNC.DigitalTwin
             var sim = SimulationState.Instance;
             bool isDash = sim == null || sim.currentMode == AppMode.Dashboard;
 
+            if (useMinimalistSingleMachineHUD)
+            {
+                bool showFactoryChrome = !_hudHidden && !_singleMachineOverlayActive;
+                if (hudMainContainer != null) hudMainContainer.SetActive(showFactoryChrome);
+                if (leftPanelRoot != null) leftPanelRoot.SetActive(showFactoryChrome && !_sidePanelsCollapsed);
+                if (bottomDockRoot != null) bottomDockRoot.SetActive(showFactoryChrome);
+                if (dashboardLeftContent != null) dashboardLeftContent.SetActive(showFactoryChrome);
+
+                // 新版单机界面开启时隐藏旧面板与悬浮提示
+                if (rightPanelRoot != null) rightPanelRoot.SetActive(false);
+                if (teachingFlowRibbonRoot != null) teachingFlowRibbonRoot.SetActive(false);
+                if (teachingStudioCardRoot != null) teachingStudioCardRoot.SetActive(false);
+                if (teachingHintPill != null) teachingHintPill.SetActive(false);
+                if (hoverTooltipRoot != null) hoverTooltipRoot.SetActive(false);
+
+                if (fpsHintBanner != null)
+                {
+                    bool walk = CameraRigManager.Instance != null &&
+                                CameraRigManager.Instance.CurrentViewMode == CameraViewMode.FirstPersonWalk;
+                    ShowWalkHint(showFactoryChrome && walk);
+                }
+                return;
+            }
+
+            if (hudMainContainer != null) hudMainContainer.SetActive(!_hudHidden);
             if (leftPanelRoot != null) leftPanelRoot.SetActive(isDash && !_sidePanelsCollapsed);
             if (rightPanelRoot != null) rightPanelRoot.SetActive(isDash && !_sidePanelsCollapsed);
             if (bottomDockRoot != null) bottomDockRoot.SetActive(isDash);
@@ -441,7 +588,7 @@ namespace CNC.DigitalTwin
             {
                 bool walk = CameraRigManager.Instance != null &&
                             CameraRigManager.Instance.CurrentViewMode == CameraViewMode.FirstPersonWalk;
-                fpsHintBanner.SetActive(isDash && walk);
+                ShowWalkHint(isDash && walk && !_hudHidden);
             }
         }
 
@@ -473,6 +620,11 @@ namespace CNC.DigitalTwin
         private void HandleHoverChanged(MachineInteractable hovered)
         {
             if (hoverTooltipRoot == null) return;
+            if (useMinimalistSingleMachineHUD)
+            {
+                hoverTooltipRoot.SetActive(false);
+                return;
+            }
             if (hovered == null)
             {
                 hoverTooltipRoot.SetActive(false);
@@ -504,7 +656,9 @@ namespace CNC.DigitalTwin
             for (int i = 0; i < 9; i++)
             {
                 if (sim.isRunning && sim.stationRunning[i]) runningCount++;
-                bool selected = (i == _displayedStationIndex && sim.selectedStationIndex >= 0);
+                if (_flowStates[i]) _flowStates[i].color = !sim.stationRunning[i] ? IndustrialUITheme.Fault :
+                    sim.isRunning ? IndustrialUITheme.Normal : IndustrialUITheme.Warning;
+                bool selected = i == (sim.Interaction.Mode == InteractionMode.Tour ? sim.Interaction.Station : sim.selectedStationIndex);
                 if (i < flowNodeButtons.Length && flowNodeButtons[i] != null)
                     ApplyPillStyle(flowNodeButtons[i], selected, false);
             }
@@ -582,12 +736,6 @@ namespace CNC.DigitalTwin
             if (telemetryLoadText != null) telemetryLoadText.text = $"{loadPct:F0}% · {powerKw:F1} kW";
             if (telemetryLoadBar != null) telemetryLoadBar.fillAmount = Mathf.Clamp01(loadPct / 100f);
 
-            if (teachingProgressText != null)
-                teachingProgressText.text = $"已学 {sim.GetLearnedCount()}/9  ·  通过 {sim.GetQuizPassedCount()}/9";
-            if (teachingProgressBar != null)
-                teachingProgressBar.fillAmount = sim.GetLearnedCount() / 9f;
-
-            RefreshTeachingFlowStepStyles();
         }
 
         private void RefreshTeachingFlowStepStyles()
@@ -681,20 +829,20 @@ namespace CNC.DigitalTwin
             if (sim == null || idx < 0 || idx >= sim.Stations.Count) return;
             var st = sim.Stations[idx];
 
-            // Header
+            // 标题栏
             if (teachStageBadgeText != null)
                 teachStageBadgeText.text = $"第 {idx + 1}/9 步  ·  {(string.IsNullOrEmpty(st.stageGroup) ? st.shortName : st.stageGroup)}";
             if (teachStationTitleText != null)
                 teachStationTitleText.text = st.name;
 
-            // Input -> Process -> Output Visual Cotton Transformation Diagram
+            // 按输入、加工和输出展示物料变化
             if (teachInputIcon != null && st.inputMaterialSprite != null) teachInputIcon.sprite = st.inputMaterialSprite;
             if (teachInputNameText != null) teachInputNameText.text = string.IsNullOrEmpty(st.inputMaterialName) ? "上道物料" : st.inputMaterialName;
             if (teachActionLabelText != null) teachActionLabelText.text = string.IsNullOrEmpty(st.processActionLabel) ? st.shortName : st.processActionLabel;
             if (teachOutputIcon != null && st.outputMaterialSprite != null) teachOutputIcon.sprite = st.outputMaterialSprite;
             if (teachOutputNameText != null) teachOutputNameText.text = string.IsNullOrEmpty(st.outputMaterialName) ? "本道成品" : st.outputMaterialName;
 
-            // Tab 1: Goal + Plain Process Principle + 3 Numbered Key-Point Cards
+            // 工艺目标、原理与三个要点
             if (teachingGoalText != null)
                 teachingGoalText.text = $"<color=#7DD3FC><b>学习目标：</b></color>{st.teachingGoal}";
             if (teachPrincipleBodyText != null)
@@ -706,7 +854,7 @@ namespace CNC.DigitalTwin
                 {
                     if (teachKeyPointTexts[i] == null) continue;
                     string raw = i < st.teachingKeyPoints.Length ? st.teachingKeyPoints[i] : "";
-                    // Strip leading "1. " because the visual numbered badge displays 1/2/3 cleanly
+                    // 编号由独立徽标显示，去掉正文前缀
                     if (raw.Length > 3 && char.IsDigit(raw[0]) && raw[1] == '.')
                         raw = raw.Substring(2).Trim();
                     int colon = raw.IndexOf('：');
@@ -716,7 +864,7 @@ namespace CNC.DigitalTwin
                 }
             }
 
-            // Tab 2: Large Equipment Photo + Specs + Interactive Demo Toggle
+            // 设备图、参数及演示开关
             if (teachEquipmentPhoto != null && st.previewSprite != null)
             {
                 teachEquipmentPhoto.sprite = st.previewSprite;
@@ -737,7 +885,7 @@ namespace CNC.DigitalTwin
                 btnTeachToggleRunLabel.color = active ? new Color(0.46f, 0.96f, 0.76f) : new Color(1.0f, 0.70f, 0.70f);
             }
 
-            // Tab 3: Large Clear Quiz
+            // 随堂测验
             if (st.quiz != null)
             {
                 if (quizQuestionText != null) quizQuestionText.text = $"考核题目：{st.quiz.question}";
@@ -765,9 +913,10 @@ namespace CNC.DigitalTwin
             if (st.quiz == null) return;
 
             bool correct = optionIdx == st.quiz.correctIndex;
+            if (!useMinimalistSingleMachineHUD)
+                sim.SetTrainingOutcome(_displayedStationIndex, true, correct);
             if (correct)
             {
-                sim.MarkQuizPassed(_displayedStationIndex);
                 if (quizFeedbackText != null)
                     quizFeedbackText.text = $"<color=#34D399><b>✓ 回答正确！已掌握本工段核心原理。</b></color>\n{st.quiz.explanation}";
             }
@@ -787,13 +936,22 @@ namespace CNC.DigitalTwin
             var sim = SimulationState.Instance;
             if (sim == null || eventLogText == null) return;
             _sb.Clear();
-            int count = Mathf.Min(sim.eventLogs.Count, 2);
-            for (int i = 0; i < count; i++)
+            // 按最近两类消息合并重复记录，保留原始日志
+            int shown = 0;
+            for (int i = 0; i < sim.eventLogs.Count && shown < 2; i++)
             {
                 var e = sim.eventLogs[i];
-                string col = e.level == "OK" ? "#34D399" : (e.level == "WARN" ? "#FBBF24" : "#38BDF8");
-                _sb.Append("<color=").Append(col).Append(">●</color> ").Append(e.message);
-                if (i < count - 1) _sb.Append('\n');
+                var first = sim.eventLogs[0];
+                if (i > 0 && first.level == e.level && first.message == e.message) continue;
+                int repeats = 1;
+                for (int j = i + 1; j < sim.eventLogs.Count; j++)
+                    if (sim.eventLogs[j].level == e.level && sim.eventLogs[j].message == e.message) repeats++;
+                string col = e.level == "OK" ? "#38C98B" : e.level == "WARN" ? "#F5AD42" :
+                    e.level == "ERROR" ? "#EF6262" : "#26B8D9";
+                if (shown++ > 0) _sb.Append('\n');
+                _sb.Append("<color=").Append(col).Append(">● ").Append(e.timestamp);
+                if (repeats > 1) _sb.Append(" ×").Append(repeats);
+                _sb.Append("</color>  ").Append(e.message);
             }
             eventLogText.text = _sb.ToString();
         }

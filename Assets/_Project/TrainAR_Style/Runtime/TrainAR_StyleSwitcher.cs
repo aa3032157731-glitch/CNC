@@ -12,6 +12,7 @@ namespace CNC.TrainAR
         TrainARStylized = 1
     }
 
+    /// <summary>同一部件在两种展示风格下使用的材质。</summary>
     [Serializable]
     public class MaterialStylePair
     {
@@ -19,13 +20,12 @@ namespace CNC.TrainAR
         public Material trainArStylized;
     }
 
-    /// <summary>
-    /// Allows real-time 1-click switching between Photorealistic Smart-Factory PBR
-    /// (100% native URP/Lit matching SampleScene) and TrainAR Stylized Cel + Ink Outline mode.
-    /// </summary>
+    /// <summary>在写实材质与教学描边风格之间切换，保持相机、照明和机器材质一致。</summary>
     public class TrainAR_StyleSwitcher : MonoBehaviour
     {
         public VisualRenderStyle activeStyle = VisualRenderStyle.RealisticPBR;
+        [Tooltip("When true (inside SampleScene factory), only swaps this machine's materials without altering global factory lighting/fog/skybox.")]
+        public bool preserveSceneEnvironment = false;
         public Camera targetCamera;
         public MeshRenderer floorRenderer;
         public Material floorRealisticPbr;
@@ -41,7 +41,7 @@ namespace CNC.TrainAR
             activeStyle = style;
             bool isPbr = (style == VisualRenderStyle.RealisticPBR);
 
-            // 1. Swap all renderer materials on this machine cleanly
+            // 替换机器渲染材质
             var lookup = new Dictionary<Material, Material>();
             foreach (var pair in materialPairs)
             {
@@ -73,26 +73,29 @@ namespace CNC.TrainAR
                 if (changed) mr.sharedMaterials = mats;
             }
 
-            // 2. Switch Camera URP Renderer & Backdrop
+            if (preserveSceneEnvironment)
+                return;
+
+            // 切换相机渲染器与背景
             if (targetCamera == null) targetCamera = Camera.main;
             if (targetCamera != null)
             {
                 var urp = targetCamera.GetComponent<UniversalAdditionalCameraData>();
                 if (urp != null)
-                    urp.SetRenderer(isPbr ? 2 : 1); // 2 = Noise-Free Showroom PBR Renderer, 1 = TrainAR Ink Outline Renderer
+                    urp.SetRenderer(isPbr ? 2 : 1); // 索引 2 为写实展厅，1 为教学描边
 
                 targetCamera.backgroundColor = isPbr
-                    ? new Color(0.81f, 0.85f, 0.90f, 1f)   // Bright clean modern industrial showroom backdrop (matches user's favorite bright look!)
-                    : new Color(0.994f, 0.995f, 0.998f, 1f); // Pure white TrainAR backdrop
+                    ? new Color(0.81f, 0.85f, 0.90f, 1f)   // 写实工业展厅背景
+                    : new Color(0.994f, 0.995f, 0.998f, 1f); // 教学风格纯白背景
             }
 
-            // 3. Switch Floor Material
+            // 切换地面材质
             if (floorRenderer != null)
             {
                 floorRenderer.sharedMaterial = isPbr ? floorRealisticPbr : floorTrainArStudio;
             }
 
-            // 4. Switch Environment Reflections & Lighting Tuning
+            // 同步环境反射和照明
             if (isPbr)
             {
                 if (factoryReflectionCubemap != null)

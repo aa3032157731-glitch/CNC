@@ -1,3 +1,4 @@
+// 组合分段光照、工程剖线与教学高亮，保留阴影和深度法线通道。
 Shader "TrainAR/URP/StylizedLit"
 {
     Properties
@@ -45,9 +46,7 @@ Shader "TrainAR/URP/StylizedLit"
             "RenderPipeline" = "UniversalPipeline"
         }
 
-        // ------------------------------------------------------------------
-        // 1. Forward Lit Stylized TrainAR Pass
-        // ------------------------------------------------------------------
+        // 前向光照与教学风格着色
         Pass
         {
             Name "ForwardLit"
@@ -158,52 +157,52 @@ Shader "TrainAR/URP/StylizedLit"
                 float3 normalOS = normalize(IN.normalOS);
                 float3 viewDirWS = GetWorldSpaceNormalizeViewDir(IN.positionWS);
 
-                // Base Albedo (UV or Object-space Triplanar for crisp cutaway hatching)
+                // 使用网格纹理坐标或模型空间三平面映射采样底色
                 half4 texSample = (_UseTriplanarBase > 0.5)
                     ? SampleTriplanar(TEXTURE2D_ARGS(_BaseMap, sampler_BaseMap), IN.positionOS, normalOS, _TriplanarScale)
                     : SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv);
 
                 half3 albedo = texSample.rgb * _BaseColor.rgb;
 
-                // Subtle hand-painted watercolor / brush grain in object space (no swimming during rotation)
+                // 在模型空间叠加笔触纹理
                 half brushVal = SampleTriplanar(TEXTURE2D_ARGS(_BrushMap, sampler_BrushMap), IN.positionOS, normalOS, _BrushScale).r;
                 half brushSigned = (brushVal - 0.5h) * 2.0h;
 
-                // Baked vertex AO (channel R; default meshes without colors have white = 1.0)
+                // 从顶点色红通道读取烘焙遮蔽值
                 half vertAO = saturate(IN.color.r);
 
-                // Main directional light + soft shadow
+                // 主光与软阴影
                 float4 shadowCoord = TransformWorldToShadowCoord(IN.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
                 half3 lightDir = normalize(mainLight.direction);
                 half NdotL = dot(normalWS, lightDir);
 
-                // Soft stepped TrainAR cel ramp
+                // 平滑分段明暗
                 half diffuseBand = smoothstep(_ShadowThreshold - _RampSmoothness, _ShadowThreshold + _RampSmoothness, NdotL);
                 half castShadow = lerp(1.0h, mainLight.shadowAttenuation, _ShadowReceiveStrength);
                 half litFactor = diffuseBand * castShadow;
 
-                // Soft sunny upper highlight band
+                // 亮面顶部高光带
                 half topHighlight = smoothstep(_HighlightThreshold - _RampSmoothness, _HighlightThreshold + _RampSmoothness, NdotL) * castShadow;
 
-                // Apply painterly crevice grime concentrated in AO pockets and shadow transitions
+                // 在遮蔽区域强调接缝和积灰
                 half creviceMask = saturate((1.0h - vertAO) * 1.35h + (1.0h - litFactor) * 0.25h);
                 half grimeAmt = saturate(creviceMask * _GrimeInCrevice * (0.65h + 0.55h * (1.0h - brushVal)));
                 half3 grainedAlbedo = albedo * (1.0h + brushSigned * _BrushStrength);
                 grainedAlbedo = lerp(grainedAlbedo, grainedAlbedo * _CreviceTint.rgb, grimeAmt);
 
-                // Blend between clean cool shadow tint and bright lit tone
+                // 在冷色暗部与受光色之间插值
                 half3 shadowLit = grainedAlbedo * _ShadowColor.rgb;
                 half3 brightLit = grainedAlbedo * lerp(1.0h, 1.06h, topHighlight);
 
-                // Hemisphere sky/ground studio bounce (keeps undersides crisp and luminous like TrainAR)
+                // 天空与地面的半球反射补光
                 half skyFactor = normalWS.y * 0.5h + 0.5h;
                 half3 studioBounce = lerp(half3(0.88, 0.90, 0.94), half3(1.03, 1.02, 1.00), skyFactor);
 
                 half3 color = lerp(shadowLit, brightLit, litFactor) * lerp(half3(1, 1, 1), studioBounce, 0.35h);
                 color += grainedAlbedo * _AmbientLift * vertAO;
 
-                // Additional fill lights (soft cel contribution)
+                // 附加光源补光
                 #ifdef _ADDITIONAL_LIGHTS
                 uint pixelLightCount = GetAdditionalLightsCount();
                 for (uint li = 0u; li < pixelLightCount; ++li)
@@ -214,18 +213,18 @@ Shader "TrainAR/URP/StylizedLit"
                 }
                 #endif
 
-                // Stylized soft specular highlight
+                // 柔和镜面高光
                 float3 halfVec = normalize(lightDir + viewDirWS);
                 half NdotH = saturate(dot(normalWS, halfVec));
                 half specBand = smoothstep(1.0h - _SpecSize - 0.035h, 1.0h - _SpecSize + 0.035h, NdotH);
                 color += _SpecColor.rgb * (specBand * _SpecIntensity * litFactor * vertAO);
 
-                // Clean silhouette separation rim light
+                // 轮廓边缘光
                 half fresnel = pow(1.0h - saturate(dot(normalWS, viewDirWS)), _RimPower);
                 half rimMask = saturate(NdotL * 0.45h + 0.55h) * vertAO;
                 color += _RimColor.rgb * (fresnel * _RimIntensity * rimMask);
 
-                // Teaching focus highlight pulse (TrainAR subtle interaction feedback)
+                // 教学目标的脉冲高亮
                 if (_HighlightAmount > 0.001h)
                 {
                     half pulse = 0.72h + 0.28h * sin(_Time.y * 4.2h);
@@ -239,9 +238,7 @@ Shader "TrainAR/URP/StylizedLit"
             ENDHLSL
         }
 
-        // ------------------------------------------------------------------
-        // 2. Shadow Caster Pass
-        // ------------------------------------------------------------------
+        // 阴影投射通道
         Pass
         {
             Name "ShadowCaster"
@@ -311,9 +308,7 @@ Shader "TrainAR/URP/StylizedLit"
             ENDHLSL
         }
 
-        // ------------------------------------------------------------------
-        // 3. DepthOnly Pass
-        // ------------------------------------------------------------------
+        // 仅深度通道
         Pass
         {
             Name "DepthOnly"
@@ -358,9 +353,7 @@ Shader "TrainAR/URP/StylizedLit"
             ENDHLSL
         }
 
-        // ------------------------------------------------------------------
-        // 4. DepthNormals Pass (Required for crisp URP Ink Outlines & SSAO)
-        // ------------------------------------------------------------------
+        // 深度法线通道，为轮廓检测提供法线
         Pass
         {
             Name "DepthNormals"

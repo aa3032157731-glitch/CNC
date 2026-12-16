@@ -10,6 +10,7 @@ using UnityEngine.TextCore.LowLevel;
 
 namespace CNC.EditorTools
 {
+    /// <summary>第一步，配置通用渲染管线、模型导入、字体图集和画质资源。</summary>
     public static class Step1_URPAndAssetSetup
     {
         private const string SettingsDir = "Assets/_Project/Settings";
@@ -47,7 +48,7 @@ namespace CNC.EditorTools
 
         private static void ConfigureGeneratedSpritesAndTextures()
         {
-            // Configure 9-sliced UI sprites
+            // 设置九宫格精灵边界
             if (Directory.Exists(SpritesDir))
             {
                 var files = Directory.GetFiles(SpritesDir, "*.png");
@@ -61,7 +62,7 @@ namespace CNC.EditorTools
                     ti.spriteImportMode = SpriteImportMode.Single;
                     ti.mipmapEnabled = false;
                     ti.alphaIsTransparency = true;
-                    ti.textureCompression = TextureImporterCompression.Uncompressed; // Crisp UI edges on Desktop
+                    ti.textureCompression = TextureImporterCompression.Uncompressed; // 保留桌面界面的清晰边缘
                     ti.filterMode = FilterMode.Bilinear;
                     ti.wrapMode = TextureWrapMode.Clamp;
 
@@ -76,7 +77,7 @@ namespace CNC.EditorTools
                 }
             }
 
-            // Configure PBR textures (Normal maps vs Color maps)
+            // 区分法线与颜色纹理的导入类型
             if (Directory.Exists(PbrTexDir))
             {
                 var files = Directory.GetFiles(PbrTexDir, "*.png");
@@ -106,7 +107,7 @@ namespace CNC.EditorTools
                 }
             }
 
-            // Ensure Fanyi equipment photos are imported as crisp Sprites (max 1024)
+            // 将设备照片导入为界面精灵
             string[] uiPhotoDirs = { "Assets/Fanyi", "Assets/Scenes/Play" };
             foreach (var dir in uiPhotoDirs)
             {
@@ -172,9 +173,9 @@ namespace CNC.EditorTools
                     mi.meshCompression = ModelImporterMeshCompression.Medium;
                     mi.optimizeMeshPolygons = true;
                     mi.optimizeMeshVertices = true;
-                    mi.isReadable = true; // Needed temporarily for Step2 mesh consolidation; disabled on final assets
+                    mi.isReadable = true; // 下一步合并网格时需要读取顶点数据
 
-                    // Fix zero-normal OBJ model!
+                    // 修正缺少有效法线的模型
                     if (assetPath.EndsWith(".obj", StringComparison.OrdinalIgnoreCase))
                     {
                         mi.importNormals = ModelImporterNormals.Calculate;
@@ -182,7 +183,7 @@ namespace CNC.EditorTools
                         mi.normalSmoothingAngle = 45f;
                     }
 
-                    // Generate lightmap UV2 only on reasonably sized building/static models (skip 6669-mesh raw warehouse before Step2 merges it)
+                    // 仅为适当规模的模型生成光照贴图坐标
                     bool isRawMassive = assetPath.Contains("立体仓库") || assetPath.Contains("产线01") || assetPath.Contains("栅栏");
                     mi.generateSecondaryUV = !isRawMassive && !assetPath.Contains("Collider");
 
@@ -224,16 +225,16 @@ namespace CNC.EditorTools
                 AssetDatabase.DeleteAsset(outAssetPath);
             }
 
-            // Ultra-crisp 72pt Dynamic SDFAA_HINTED font asset (Noto Sans SC Medium/Bold — razor-sharp at ALL scales!)
+            // 创建动态有符号距离场字体
             var tmpFont = TMP_FontAsset.CreateFontAsset(
                 font,
-                72,                          // High-res samplingPointSize for crystal clarity even at small Game View scale
-                7,                           // Generous atlasPadding for clean dilate & subtle drop shadow
+                72,                          // 字体采样点数
+                7,                           // 预留字形边缘以容纳描边
                 GlyphRenderMode.SDFAA_HINTED,
-                2048,                        // atlasWidth
-                2048,                        // atlasHeight
+                2048,                        // 图集宽度
+                2048,                        // 图集高度
                 AtlasPopulationMode.Dynamic,
-                true                         // enableMultiAtlasSupport
+                true                         // 允许多图集
             );
 
             if (tmpFont == null)
@@ -245,7 +246,7 @@ namespace CNC.EditorTools
             tmpFont.name = Path.GetFileNameWithoutExtension(outAssetPath);
             AssetDatabase.CreateAsset(tmpFont, outAssetPath);
 
-            // Persist atlas texture & material as sub-assets so they survive reload!
+            // 把材质和图集保存为字体子资源
             if (tmpFont.atlasTexture != null)
             {
                 tmpFont.atlasTexture.name = tmpFont.name + " Atlas";
@@ -255,7 +256,7 @@ namespace CNC.EditorTools
             if (tmpFont.material != null)
             {
                 tmpFont.material.name = tmpFont.name + " Material";
-                // Subtle face dilation + soft dark drop shadow => razor-sharp legibility over bright glass & skylights!
+                // 微调字重与阴影
                 tmpFont.material.SetFloat(ShaderUtilities.ID_FaceDilate, 0.05f);
                 tmpFont.material.EnableKeyword("UNDERLAY_ON");
                 tmpFont.material.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(0f, 0.02f, 0.06f, 0.58f));
@@ -269,7 +270,7 @@ namespace CNC.EditorTools
             EditorUtility.SetDirty(tmpFont);
             Debug.Log($"[CNC Step1] Created Ultra-Crisp 72pt Dynamic Chinese TMP FontAsset: {outAssetPath} from {fontPath}");
 
-            // Hook as default / fallback in TMP Settings if available
+            // 绑定默认与后备字体
             if (setAsDefault && TMP_Settings.instance != null)
             {
                 var so = new SerializedObject(TMP_Settings.instance);
@@ -302,7 +303,7 @@ namespace CNC.EditorTools
                 AssetDatabase.CreateAsset(rendererData, rendererPath);
             }
 
-            // Populate default shaders & post-process data on the URP Renderer!
+            // 填充默认着色器与后处理资源
             var postProcessData = AssetDatabase.LoadAssetAtPath<PostProcessData>(
                 "Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset");
             if (postProcessData != null)
@@ -312,7 +313,7 @@ namespace CNC.EditorTools
             var defaultShadersProp = rendererSo.FindProperty("shaders");
             if (defaultShadersProp != null)
             {
-                // Reload built-in URP shaders via ResourceReloader
+                // 重载管线内置着色器
                 UnityEngine.Rendering.ResourceReloader.ReloadAllNullIn(rendererData,
                     "Packages/com.unity.render-pipelines.universal");
             }
@@ -320,7 +321,7 @@ namespace CNC.EditorTools
             rendererData.depthPrimingMode = DepthPrimingMode.Auto;
             rendererData.shadowTransparentReceive = false;
 
-            // Attach ScreenSpaceAmbientOcclusion (SSAO) feature for rich industrial contact shadows!
+            // 添加屏幕空间环境光遮蔽
             bool hasSsao = rendererData.rendererFeatures.Any(f => f != null && f.GetType().Name.Contains("ScreenSpaceAmbientOcclusion"));
             if (!hasSsao)
             {
@@ -334,7 +335,7 @@ namespace CNC.EditorTools
                         UnityEngine.Rendering.ResourceReloader.ReloadAllNullIn(ssao,
                             "Packages/com.unity.render-pipelines.universal");
                         AssetDatabase.AddObjectToAsset(ssao, rendererData);
-                        // Configure clean industrial AO parameters via SerializedObject
+                        // 配置遮蔽参数
                         var sso = new SerializedObject(ssao);
                         var settingsProp = sso.FindProperty("m_Settings");
                         if (settingsProp != null)
@@ -368,16 +369,16 @@ namespace CNC.EditorTools
             }
             EditorUtility.SetDirty(rendererData);
 
-            // Create 3 Desktop Quality URP Assets (Medium / High / Ultra)
+            // 生成中、高、极高三档管线资源
             var ultraAsset = CreateOrUpdateUrpAsset($"{SettingsDir}/URP_Desktop_Ultra.asset", rendererData, 4, 2048, 4, 260f, 1.0f);
             var highAsset  = CreateOrUpdateUrpAsset($"{SettingsDir}/URP_Desktop_High.asset",  rendererData, 4, 2048, 2, 200f, 1.0f);
             var medAsset   = CreateOrUpdateUrpAsset($"{SettingsDir}/URP_Desktop_Medium.asset", rendererData, 2, 1024, 2, 140f, 0.9f);
 
-            // Set URP Ultra as project default RenderPipeline
+            // 设置默认渲染管线
             GraphicsSettings.defaultRenderPipeline = ultraAsset;
             GraphicsSettings.lightsUseLinearIntensity = true;
 
-            // Bind URP assets to QualitySettings levels so runtime Settings UI can switch quality cleanly!
+            // 关联画质等级与管线资源
             int origQuality = QualitySettings.GetQualityLevel();
             string[] names = QualitySettings.names;
             for (int i = 0; i < names.Length; i++)
@@ -387,7 +388,7 @@ namespace CNC.EditorTools
                 else if (i <= 4) QualitySettings.renderPipeline = highAsset;
                 else QualitySettings.renderPipeline = ultraAsset;
             }
-            QualitySettings.SetQualityLevel(names.Length - 1, true); // Ultra default for Desktop!
+            QualitySettings.SetQualityLevel(names.Length - 1, true); // 桌面默认使用极高画质
             Debug.Log($"[CNC Step1] Configured URP 14 Desktop pipeline (Default={ultraAsset.name}, Quality={QualitySettings.names[QualitySettings.GetQualityLevel()]})");
         }
 
@@ -410,7 +411,7 @@ namespace CNC.EditorTools
             asset.shadowDistance = shadowDist;
             asset.shadowCascadeCount = cascades;
             asset.useSRPBatcher = true;
-            asset.supportsDynamicBatching = false; // SRP Batcher + Static Batching + GPU Instancing is faster!
+            asset.supportsDynamicBatching = false; // 设置渲染批处理与实例化
 
             var so = new SerializedObject(asset);
             var mainShadowRes = so.FindProperty("m_MainLightShadowmapResolution");

@@ -1,0 +1,60 @@
+NVIDIA GeForce RTX 3050 Laptop GPU Direct3D11 quality 5
+capture 00_start
+capture 01_portal
+warehouse 1920x1080 300 frames: 177.9 fps, p95 8.05 ms
+capture 02_spinning
+ring 1920x1080 300 frames: 202.1 fps, p95 7.54 ms
+capture 03_line
+PASS 9 stations and transport links
+PASS 5 bays on one hero
+PASS rear winding linkage
+PASS overview heading visible
+PASS independent LOD near=2 mid=2 far=1
+PASS six segments running
+PASS global pause freezes all six
+PASS resume 2x
+PASS ST07 local stop
+PASS ST07 local restart
+PASS grouped messages
+capture layout_1366x768
+PASS toolbar 1366x768
+capture layout_2560x1440
+PASS toolbar 2560x1440
+capture layout_2560x1080
+PASS toolbar 2560x1080
+PASS fold metrics
+capture 04_detail
+detail 1920x1080 300 frames: 252.1 fps, p95 7.23 ms
+capture 05_bridge
+capture 06_warehouse
+capture 07_racks
+capture 08_settings
+capture 09_help
+PASS walk hint timeout
+PASS ECM 12 m/s back=False lane=8 at (50.62, 3.81, 349.78) steps=158 maxDelta=0.081 hall=InspectionWarehouse
+PASS ECM 12 m/s back=True lane=8 at (54.78, 1.10, 312.24) steps=158 maxDelta=0.248 hall=SpinningHall
+PASS ECM 12 m/s back=False lane=9 at (60.32, 3.81, 349.72) steps=157 maxDelta=0.076 hall=InspectionWarehouse
+PASS ECM 12 m/s back=True lane=9 at (62.40, 1.10, 312.06) steps=158 maxDelta=0.098 hall=SpinningHall
+PASS ECM 28.8 m/s back=False lane=8 at (50.57, 3.81, 350.23) steps=66 maxDelta=0.090 hall=InspectionWarehouse
+PASS ECM 28.8 m/s back=True lane=8 at (54.82, 1.10, 311.86) steps=66 maxDelta=0.202 hall=SpinningHall
+PASS ECM 28.8 m/s back=False lane=9 at (60.31, 3.81, 349.83) steps=65 maxDelta=0.070 hall=InspectionWarehouse
+PASS ECM 28.8 m/s back=True lane=9 at (62.39, 1.10, 312.24) steps=65 maxDelta=0.196 hall=SpinningHall
+PASS tour
+capture 10_training
+PASS ST07 training pause
+PASS exploded view
+capture 11_fault
+capture 12_quiz
+PASS focus ST-01
+PASS focus ST-02
+PASS focus ST-03
+PASS focus ST-04
+PASS focus ST-05
+PASS focus ST-06
+PASS focus ST-07
+PASS focus ST-08
+PASS focus ST-09
+capture 13_journey
+PASS journey
+PASS return from training and journey
+DONE

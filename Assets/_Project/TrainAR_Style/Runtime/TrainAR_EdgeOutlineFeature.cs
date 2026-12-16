@@ -5,10 +5,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace CNC.TrainAR
 {
-    /// <summary>
-    /// URP 14 Renderer Feature that applies TrainAR-style crisp ink outlines
-    /// using Depth + World-Space Normals Roberts-Cross edge detection.
-    /// </summary>
+    /// <summary>在 URP 中按深度和法线差异绘制机械轮廓，增强剖视零件的辨识度。</summary>
     public class TrainAR_EdgeOutlineFeature : ScriptableRendererFeature
     {
         [Serializable]
@@ -36,9 +33,7 @@ namespace CNC.TrainAR
 
         public Settings settings = new Settings();
 
-        /// <summary>
-        /// Optional static runtime override so Showcase UI can toggle/tune outlines interactively.
-        /// </summary>
+        /// <summary>允许独立展示场景在运行时覆盖描边开关和参数</summary>
         public static bool RuntimeEnabled = true;
         public static float RuntimeThicknessMultiplier = 1.0f;
         public static float RuntimeOpacityMultiplier = 1.0f;

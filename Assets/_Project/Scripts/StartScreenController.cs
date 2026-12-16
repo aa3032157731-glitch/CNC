@@ -7,11 +7,7 @@ using UIImage = UnityEngine.UI.Image;
 
 namespace CNC.DigitalTwin
 {
-    /// <summary>
-    /// Modernized Industrial Digital Twin Start Screen controller for Play.unity.
-    /// Supports direct launch into Dashboard or Teaching Tour mode, Desktop Quality Settings,
-    /// and smooth asynchronous scene loading with progress bar.
-    /// </summary>
+    /// <summary>启动界面负责选择模式、设置画质和灵敏度，并异步加载工厂主场景。</summary>
     public class StartScreenController : MonoBehaviour
     {
         [Header("Animated Background")]
@@ -83,7 +79,7 @@ namespace CNC.DigitalTwin
 
         private void Update()
         {
-            // Subtle slow Ken Burns breathe animation on hero background
+            // 轻微缩放背景，使用不受仿真暂停影响的时间
             if (heroBackground != null)
             {
                 float s = 1.04f + 0.03f * Mathf.Sin(Time.unscaledTime * 0.18f);

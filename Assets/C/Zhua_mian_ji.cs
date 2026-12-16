@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>旧抓棉机动作控制，按行程和计时器重复运动。</summary>
 public class Zhua_mian_ji : MonoBehaviour
 {
     public GameObject obj;

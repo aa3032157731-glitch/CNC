@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="808" viewBox="0 0 1200 808" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif"><title>教学实训状态与重练路径</title>
+<defs><marker id="arr" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="#47697F"/></marker><marker id="tri" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto"><path d="M1 1 L13 7 L1 13 Z" fill="white" stroke="#47697F"/></marker></defs>
+<rect width="1200" height="808" fill="white"/>
+<rect x="42" y="36" width="8" height="35" rx="1" stroke="#00796E" stroke-width="1.5" fill="#00796E"/>
+<text x="70" y="64" font-size="31" fill="#162E42" font-weight="700" text-anchor="start">教学实训状态与重练路径</text>
+<text x="1158" y="61" font-size="19" fill="#465F73" font-weight="700" text-anchor="end">CNC    /    05</text>
+<path d="M 42 94 H1158" fill="none" stroke="#D2DFE7" stroke-width="1.5"/>
+<rect x="42" y="123" width="225" height="75" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="white"/>
+<text x="154.5" y="167.5" font-size="22" fill="#162E42" font-weight="700" text-anchor="middle">工厂总览</text>
+<rect x="359" y="123" width="223" height="75" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="#ECF5FC"/>
+<text x="470.5" y="152.5" font-size="22" fill="#22649B" font-weight="700" text-anchor="middle">结构认知</text>
+<text x="470.5" y="182.5" font-size="18" fill="#465F73" font-weight="400" text-anchor="middle">记录已访问步骤</text>
+<rect x="648" y="123" width="222" height="75" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="#ECF5FC"/>
+<text x="759.0" y="152.5" font-size="22" fill="#22649B" font-weight="700" text-anchor="middle">故障排查</text>
+<text x="759.0" y="182.5" font-size="18" fill="#465F73" font-weight="400" text-anchor="middle">检查当前操作顺序</text>
+<rect x="934" y="123" width="224" height="75" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="#ECF5FC"/>
+<text x="1046.0" y="152.5" font-size="22" fill="#22649B" font-weight="700" text-anchor="middle">知识考核</text>
+<text x="1046.0" y="182.5" font-size="18" fill="#465F73" font-weight="400" text-anchor="middle">保留最近一次选择</text>
+<path d="M 267 160 H357" fill="none" stroke="#47697F" stroke-width="2" marker-end="url(#arr)"/>
+<text x="313" y="148" font-size="17" fill="#162E42" font-weight="400" text-anchor="middle">选工位</text>
+<path d="M 582 160 H646" fill="none" stroke="#47697F" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M 870 160 H932" fill="none" stroke="#47697F" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M 759 198 V278 H923" fill="none" stroke="#47697F" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="925" y="241" width="233" height="75" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="#FFF2E5"/>
+<text x="1041.5" y="270.5" font-size="22" fill="#99420D" font-weight="700" text-anchor="middle">记录违规</text>
+<text x="1041.5" y="300.5" font-size="18" fill="#465F73" font-weight="400" text-anchor="middle">提示并保留当前步骤</text>
+<path d="M 1041 241 V219 H834 V200" fill="none" stroke="#47697F" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M 471 198 V358 H600 V397" fill="none" stroke="#47697F" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M 714 198 V358 H600" fill="none" stroke="#47697F" stroke-width="2"/>
+<path d="M 1127 198 H1177 V358 H714" fill="none" stroke="#47697F" stroke-width="2"/>
+<rect x="398" y="399" width="404" height="92" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="#F3F7FA"/>
+<text x="600.0" y="437.0" font-size="22" fill="#162E42" font-weight="700" text-anchor="middle">重新计算当轮成绩</text>
+<text x="600.0" y="467.0" font-size="18" fill="#465F73" font-weight="400" text-anchor="middle">结构 25 分  +  排障 45 分  +  答题 30 分</text>
+<path d="M 398 446 H291" fill="none" stroke="#47697F" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M 802 446 H909" fill="none" stroke="#47697F" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="42" y="400" width="247" height="92" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="#E6F6F2"/>
+<text x="165.5" y="438.0" font-size="22" fill="#00796E" font-weight="700" text-anchor="middle">当前通过</text>
+<text x="165.5" y="468.0" font-size="18" fill="#465F73" font-weight="400" text-anchor="middle">至少 80 分且零违规</text>
+<rect x="911" y="400" width="247" height="92" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="#FFF2E5"/>
+<text x="1034.5" y="438.0" font-size="22" fill="#99420D" font-weight="700" text-anchor="middle">当前未通过</text>
+<text x="1034.5" y="468.0" font-size="18" fill="#465F73" font-weight="400" text-anchor="middle">分数不足或有违规</text>
+<path d="M 166 492 V558 H600 V595" fill="none" stroke="#47697F" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M 1034 492 V558 H600" fill="none" stroke="#47697F" stroke-width="2"/>
+<rect x="398" y="597" width="404" height="86" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="white"/>
+<text x="600.0" y="632.0" font-size="22" fill="#162E42" font-weight="700" text-anchor="middle">考核详情中的重新实训</text>
+<text x="600.0" y="662.0" font-size="18" fill="#465F73" font-weight="400" text-anchor="middle">确认后只清除此工位的记录</text>
+<path d="M 398 640 H20 V161 H40" fill="none" stroke="#47697F" stroke-width="2" marker-end="url(#arr)"/>
+<text x="128" y="631" font-size="18" fill="#465F73" font-weight="400" text-anchor="middle">返回总览</text>
+<path d="M 166 492 V516 H315" fill="none" stroke="#47697F" stroke-width="2" marker-end="url(#arr)"/>
+<text x="331" y="523" font-size="18" fill="#00796E" font-weight="500" text-anchor="start">可前往下一工位</text>
+<text x="819" y="634" font-size="18" fill="#465F73" font-weight="400" text-anchor="start">取消则保留原进度</text>
+<path d="M 42 744 H1158" fill="none" stroke="#D2DFE7" stroke-width="1.5"/>
+<text x="42" y="781" font-size="17" fill="#465F73" font-weight="400" text-anchor="start">三个阶段可自由切换。改答或违规可撤销达标。前往下一工位无需强制通关，自动巡检不写入记录。</text>
+</svg>

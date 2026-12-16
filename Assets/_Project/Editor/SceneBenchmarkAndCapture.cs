@@ -12,6 +12,7 @@ using UnityEngine.UI;
 
 namespace CNC.EditorTools
 {
+    /// <summary>依次执行渲染设置、模型优化、界面重建和场景验证。会写入项目资源和场景，运行前先保存手工更改。</summary>
     public static class RunFullOptimizationPipeline
     {
         [MenuItem("CNC Optimize/Run Full Optimization Pipeline (Step 1 + 2 + 3 + Deep Verify)")]
@@ -33,6 +34,7 @@ namespace CNC.EditorTools
         }
     }
 
+    /// <summary>执行场景检查和多视角截图。完整构建入口还会修改工程资源。</summary>
     public static class SceneBenchmarkAndCapture
     {
         private const string ArtifactShotDir = @"C:\Users\qqcom\.gemini\antigravity\brain\8cf605aa-ffcf-453b-9a7e-a7b8353edcb5\screenshots\deep_verify";
@@ -61,7 +63,7 @@ namespace CNC.EditorTools
             sb.AppendLine("   CNC SMART FACTORY - DEEP COMPREHENSIVE AUTOMATED TEST REPORT");
             sb.AppendLine("======================================================================");
 
-            // -------------------- 1. BUILD SETTINGS & PLAY.UNITY --------------------
+            // 核对构建顺序和启动场景
             var buildScenes = EditorBuildSettings.scenes;
             Check("BUILD", "Build Settings has Play.unity [0] & SampleScene.unity [1] enabled",
                 buildScenes.Length >= 2 && buildScenes[0].enabled && buildScenes[1].enabled &&
@@ -84,7 +86,7 @@ namespace CNC.EditorTools
             Check("PLAY", "Play.unity MainCamera properly tagged (Camera.main != null)", Camera.main != null);
             Check("PLAY", "Play.unity zero missing scripts", CountMissingScriptsInScene() == 0);
 
-            // -------------------- 2. SAMPLESCENE CORE & COLLIDERS --------------------
+            // 检查主场景与碰撞体
             EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity", OpenSceneMode.Single);
             Check("SCENE", "SampleScene zero missing scripts", CountMissingScriptsInScene() == 0);
 
@@ -133,25 +135,25 @@ namespace CNC.EditorTools
             }
             Check("SCENE", "Zero stray active MeshRenderers below floor (Y < 0.8m)", strayBelowFloor == 0, $"belowCount={strayBelowFloor}");
 
-            // -------------------- 3. REAL PHYSX SIMULATION TESTS (GRAVITY & WALKING!) --------------------
-            bool prevAutoSim = Physics.autoSimulation;
-            Physics.autoSimulation = false;
+            // 通过物理模拟检查重力与步行
+            var previousMode = Physics.simulationMode;
+            Physics.simulationMode = SimulationMode.Script;
             Physics.SyncTransforms();
             var fpsGoForSim = GameObject.Find("ECM_FirstPerson");
             var fpsCapForSim = fpsGoForSim != null ? fpsGoForSim.GetComponent<CapsuleCollider>() : null;
             try
             {
-                // Temporarily disable ECM_FirstPerson's collider while dropping isolated probe at the exact spawn point
+                // 测试前暂时禁用角色碰撞体以免相互干扰
                 if (fpsCapForSim != null) fpsCapForSim.enabled = false;
                 Physics.SyncTransforms();
 
-                // Test A: Real PhysX drop of a Player-sized capsule at Workshop 1 Spawn (198, 1.18, 162) for 2.0s (100 steps)
+                // 投放与玩家等大的胶囊体
                 float w1LandY = SimulateCapsuleDrop(new Vector3(198f, 1.25f, 162f), 100, out float w1MinY);
                 Check("PHYSX_SIM", "Workshop 1 FPS Spawn 2.0s Gravity Sim stays solidly on floor (no fall-through!)",
                     w1LandY >= 1.05f && w1LandY <= 1.22f && w1MinY >= 1.02f,
                     $"finalY={w1LandY:F3}, minY={w1MinY:F3} (floor=1.10)");
 
-                // Test B: Real PhysX drop of Player capsule at Workshop 2 Spawn (39.5, 3.88, 358) for 2.0s
+                // 在第二个测试点投放胶囊体
                 float w2LandY = SimulateCapsuleDrop(new Vector3(39.5f, 3.95f, 358f), 100, out float w2MinY);
                 Check("PHYSX_SIM", "Workshop 2 FPS Spawn 2.0s Gravity Sim stays solidly on floor (no fall-through!)",
                     w2LandY >= 3.74f && w2LandY <= 3.92f && w2MinY >= 3.70f,
@@ -160,7 +162,7 @@ namespace CNC.EditorTools
                 if (fpsCapForSim != null) fpsCapForSim.enabled = true;
                 Physics.SyncTransforms();
 
-                // Test B2: Actual ECM_FirstPerson Rigidbody + CapsuleCollider real PhysX gravity test!
+                // 用实际角色刚体复核
                 if (fpsGoForSim != null)
                 {
                     var fpsRb = fpsGoForSim.GetComponent<Rigidbody>();
@@ -189,13 +191,13 @@ namespace CNC.EditorTools
                     }
                 }
 
-                // Test C: Real PhysX drop of falling Cotton Roll (Juan) at ST-03 (134, 4.0, 70)
+                // 投放棉卷检查落地
                 float rollLandY = SimulateCapsuleDrop(new Vector3(134f, 4.0f, 70f), 100, out float rollMinY);
                 Check("PHYSX_SIM", "Falling cotton roll (ST-03) caught solidly on floor (never falls into skybox)",
                     rollLandY >= 1.05f && rollMinY >= 1.02f,
                     $"finalY={rollLandY:F3}, minY={rollMinY:F3}");
 
-                // Test D: Main Aisle Walking Floor Continuity Sweep (20 sample points across Workshop 1 & Workshop 2)
+                // 采样主通道地面连续性
                 Vector3[] walkSamplesW1 =
                 {
                     new Vector3(198, 5, 156), new Vector3(188, 5, 150), new Vector3(175, 5, 145),
@@ -228,10 +230,10 @@ namespace CNC.EditorTools
             }
             finally
             {
-                Physics.autoSimulation = prevAutoSim;
+                Physics.simulationMode = previousMode;
             }
 
-            // -------------------- 4. CAMERA RIG, EYE HEIGHT & ANIMATORS --------------------
+            // 验证相机、眼高和动画
             var camRig = UnityEngine.Object.FindObjectOfType<CameraRigManager>();
             Check("CAMERA", "CameraRigManager wired & defaults to FirstPersonWalk with preserved eye height (>=4.5m)",
                 camRig != null && AppLaunchContext.InitialCameraMode == CameraViewMode.FirstPersonWalk &&
@@ -258,7 +260,7 @@ namespace CNC.EditorTools
             Check("ANIM", "WorkshopAnimator floor pads target actual mesh transforms (no 55m parent-offset orbiting!)",
                 padsCentered, anim != null ? $"pads={anim.floorRingPads.Count}, agvs={anim.agvItems.Count}" : "MISSING");
 
-            // -------------------- 5. ALL 9 STATIONS, CLICK VOLUMES, SHADERS & PARTICLES --------------------
+            // 检查九工位、拾取范围及材质
             var sim = UnityEngine.Object.FindObjectOfType<SimulationState>();
             Check("CATALOG", "SimulationState & all 9 stations with sprites & corrected ST-04 copy",
                 sim != null && sim.catalog != null && sim.catalog.stations.Count == 9 &&
@@ -285,7 +287,7 @@ namespace CNC.EditorTools
                 interactables.Length == 9 && markers.Length == 9 && beacons.Length == 9,
                 $"inter={interactables.Length}, markers={markers.Length}, beacons={beacons.Length}");
 
-            // Check that entrance camera is NOT inside any MachineInteractable trigger volume (prevents auto-hover spam!)
+            // 入口相机不能落在触发器内部
             Vector3 entranceEye = camRig != null && camRig.mainCamera != null ? camRig.mainCamera.transform.position : new Vector3(198, 5.98f, 156);
             bool insideAnyTrigger = false;
             foreach (var inter in interactables)
@@ -296,7 +298,7 @@ namespace CNC.EditorTools
             Check("INTERACT", "FPS entrance eye is outside all station click triggers (zero accidental hover tooltip)",
                 !insideAnyTrigger, $"eye={entranceEye}");
 
-            // Shaders & Materials check (ZERO pink/legacy Standard shaders, ZERO black smoke clumps!)
+            // 排查材质丢失及旧着色器
             var psrs = UnityEngine.Object.FindObjectsOfType<ParticleSystemRenderer>(true);
             int badParticles = 0;
             foreach (var p in psrs)
@@ -318,7 +320,7 @@ namespace CNC.EditorTools
             Check("RENDER", "Zero missing/Error/legacy-Standard materials on all active MeshRenderers",
                 pinkOrLegacyMats == 0, $"badSlots={pinkOrLegacyMats}");
 
-            // All 7 floor pads use transparent Mat_HoloFloorPad (zero opaque white floor squares!)
+            // 核对七个地面标记使用的透明材质
             var padMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/Mat_HoloFloorPad.mat");
             int validPads = 0;
             foreach (var pname in new[] { "抓棉机UI", "除杂、梳棉、卷棉UI", "末并", "精梳", "粗纱", "细纱", "络筒" })
@@ -330,13 +332,13 @@ namespace CNC.EditorTools
             Check("RENDER", "All 7 floor trigger pads use transparent holo ring material (0 white floor squares)",
                 validPads == 7, $"{validPads}/7 pads");
 
-            // Check Workshop 2 hanging LED signs have no orphan-wrap long title
+            // 排查第二车间悬牌重叠
             int wrappedSigns = 0;
             foreach (var tmp in UnityEngine.Object.FindObjectsOfType<TMPro.TextMeshPro>(true))
                 if (tmp.text != null && tmp.text.Contains("智能视觉检测分拣区")) wrappedSigns++;
             Check("RENDER", "Workshop 2 LED hanging signs cleanly single-line (no orphan wrap)", wrappedSigns == 0);
 
-            // -------------------- 6. STYLE A HUD, CRISP 72PT FONTS & VISUAL TEACHING STUDIO CHECKS --------------------
+            // 校验界面、字体和教学面板
             var fontReg = AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>("Assets/_Project/UI/Fonts/CNC_Sans_Regular_SDF.asset");
             var fontBold = AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>("Assets/_Project/UI/Fonts/CNC_Sans_Bold_SDF.asset");
             bool fontsCrisp = fontReg != null && fontBold != null &&
@@ -410,7 +412,7 @@ namespace CNC.EditorTools
         private static float SimulateCapsuleDrop(Vector3 startPos, int steps, out float minY)
         {
             var probe = new GameObject("__PhysxDropProbe");
-            probe.layer = 2; // Ignore Raycast so it doesn't interfere with anything else
+            probe.layer = 2; // 忽略射线，避免干扰拾取
             probe.transform.position = startPos;
             var cap = probe.AddComponent<CapsuleCollider>();
             cap.radius = 0.5f;
@@ -426,7 +428,7 @@ namespace CNC.EditorTools
             float dt = 0.02f;
             for (int i = 0; i < steps; i++)
             {
-                // Apply ECM-equivalent strong gravity (-30 m/s^2)
+                // 匹配角色控制器使用的重力加速度
                 rb.AddForce(Vector3.down * 30f, ForceMode.Acceleration);
                 Physics.Simulate(dt);
                 if (probe.transform.position.y < minY) minY = probe.transform.position.y;
@@ -439,20 +441,20 @@ namespace CNC.EditorTools
 
         private static bool CheckHudLayoutAtResolution(DigitalTwinHUD hud, float w, float h, float match, out string detail)
         {
-            // Unity ScaleWithScreenSize exact scale formula:
+            // 按画布的宽高匹配权重计算缩放
             float logW = Mathf.Log(w / 1920f, 2f);
             float logH = Mathf.Log(h / 1080f, 2f);
             float scale = Mathf.Pow(2f, Mathf.Lerp(logW, logH, match));
             float canvasW = w / scale;
             float canvasH = h / scale;
 
-            // Top pills occupy top 70px; Bottom dock occupies bottom 74px (y from 18 to 74)
+            // 预留顶部与底部操作区
             float dockTop = 74f;
             float leftDashBottom = canvasH - 84f - 452f;
             float rightBottom = canvasH - 84f - 672f;
             float teachStudioHeight = canvasH - 180f - 20f;
 
-            // Top 3 pills total width: 370 + 788 + 338 + 48 margins = 1544px; Top Flow Ribbon = 1860px
+            // 合计三个顶部区域及间隙
             bool topFits = canvasW >= 1860f;
             bool leftDashClears = leftDashBottom > dockTop + 16f;
             bool rightClears = rightBottom > dockTop + 16f;
@@ -474,21 +476,21 @@ namespace CNC.EditorTools
             return missing;
         }
 
-        // ==================== FULL 16-SCREENSHOT VISUAL VERIFICATION SUITE ====================
+        // 分视角截图回归
 
         [MenuItem("CNC Optimize/Capture Full Deep Verification Screenshots (16 Views)")]
         public static void CaptureAllDeepVerificationShots()
         {
             Directory.CreateDirectory(ArtifactShotDir);
 
-            // 1. Play.unity Style A Start Screen
+            // 截取启动画面
             EditorSceneManager.OpenScene("Assets/Scenes/Play.unity", OpenSceneMode.Single);
             var playCam = Camera.main ?? UnityEngine.Object.FindObjectOfType<Camera>();
             var playCanvas = UnityEngine.Object.FindObjectOfType<Canvas>();
             if (playCam != null)
                 RenderWithCanvas(playCam, playCanvas, Path.Combine(ArtifactShotDir, "00_play_start_1080p.png"), 1920, 1080);
 
-            // 2. SampleScene.unity — All 15 Views!
+            // 截取主场景各视角
             EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity", OpenSceneMode.Single);
             var hudCanvasGo = GameObject.Find("HUD_Canvas");
             var hudCanvas = hudCanvasGo != null ? hudCanvasGo.GetComponent<Canvas>() : null;
@@ -531,7 +533,7 @@ namespace CNC.EditorTools
 
             if (cat != null && cat.stations.Count > 0) PopulateInspector(cat.stations[0]);
 
-            // 2A. ACTUAL ECM_FirstPerson/Camera_Pivot/Camera at Workshop 1 Spawn! (1080p + 1920x840 Wide Docked!)
+            // 使用角色节点下的实际相机
             SetRoofCut(false);
             if (hudComp != null && hudComp.fpsHintBanner != null) hudComp.fpsHintBanner.SetActive(true);
             var actualFpsCam = camRig != null ? camRig.mainCamera : Camera.main;
@@ -541,12 +543,12 @@ namespace CNC.EditorTools
                 RenderWithCanvas(actualFpsCam, hudCanvas, Path.Combine(ArtifactShotDir, "02_walk_w1_wide_docked_1920x840.png"), 1920, 840);
             }
 
-            // 2B. Workshop 2 First-Person Walk Camera (at grounded Y=3.88 + eye 4.80 = 8.68m!)
+            // 第二车间步行视角
             if (cat != null && cat.stations.Count >= 9) PopulateInspector(cat.stations[8]);
             RenderShot(Path.Combine(ArtifactShotDir, "03_walk_w2_warehouse_1080p.png"),
                 new Vector3(39.5f, 8.68f, 358f), new Vector3(39.5f, 8.2f, 412f), 55f, hudCanvas, 1920, 1080);
 
-            // 2C. Bird's-Eye Overview Workshop 1 & Workshop 2 (Roof Cutaway ON)
+            // 两个车间的鸟瞰视角
             if (hudComp != null && hudComp.fpsHintBanner != null) hudComp.fpsHintBanner.SetActive(false);
             if (cat != null && cat.stations.Count > 0) PopulateInspector(cat.stations[0]);
             SetRoofCut(true);
@@ -556,7 +558,7 @@ namespace CNC.EditorTools
             RenderShot(Path.Combine(ArtifactShotDir, "05_birdeye_w2_cutaway_1080p.png"),
                 new Vector3(39.5f, 34f, 344f), new Vector3(39.5f, 8.5f, 408f), 54f, hudCanvas, 1920, 1080);
 
-            // 2D. ALL 9 STATIONS (ST-01 .. ST-09) Hero Camera Views (Roof Restored!)
+            // 依次聚焦九个工位
             SetRoofCut(false);
             if (cat != null)
             {
@@ -568,7 +570,7 @@ namespace CNC.EditorTools
                         st.focusCameraPos, st.focusLookAtPos, 54f, hudCanvas, 1920, 1080);
                 }
 
-                // 2E. NEW VISUAL TEACHING STUDIO CAPTURES (All 3 Study Tabs + 1920x840 Wide Docked + ST-09 Warehouse!)
+                // 截取各教学页
                 if (hudComp != null)
                 {
                     if (hudComp.leftPanelRoot != null) hudComp.leftPanelRoot.SetActive(false);
@@ -633,27 +635,27 @@ namespace CNC.EditorTools
                         hudComp.SelectTeachingTab(tabIdx);
                     }
 
-                    // Tab 1: Principle + Material Transform Diagram (ST-01, 1080p)
+                    // 原理与物料变化
                     FillTeachCard(cat.stations[0], 0);
                     RenderShot(Path.Combine(ArtifactShotDir, "teach_01_principle_1080p.png"),
                         cat.stations[0].focusCameraPos, cat.stations[0].focusLookAtPos, 54f, hudCanvas, 1920, 1080);
 
-                    // Tab 2: Equipment Large Photo + Large Specs (ST-05, 1080p)
+                    // 设备照片与参数
                     FillTeachCard(cat.stations[4], 1);
                     RenderShot(Path.Combine(ArtifactShotDir, "teach_02_specs_1080p.png"),
                         cat.stations[4].focusCameraPos, cat.stations[4].focusLookAtPos, 54f, hudCanvas, 1920, 1080);
 
-                    // Tab 3: Interactive Quiz (ST-07 Ring Spinning, 1080p)
+                    // 细纱工位答题
                     FillTeachCard(cat.stations[6], 2);
                     RenderShot(Path.Combine(ArtifactShotDir, "teach_03_quiz_1080p.png"),
                         cat.stations[6].focusCameraPos, cat.stations[6].focusLookAtPos, 54f, hudCanvas, 1920, 1080);
 
-                    // Wide Docked Game View 1920x840 (ST-04 Draw Frame, Tab 1 — verifies crispness & zero overlap!)
+                    // 并条工位宽屏布局
                     FillTeachCard(cat.stations[3], 0);
                     RenderShot(Path.Combine(ArtifactShotDir, "teach_04_wide_docked_1920x840.png"),
                         cat.stations[3].focusCameraPos, cat.stations[3].focusLookAtPos, 54f, hudCanvas, 1920, 840);
 
-                    // Warehouse ST-09 Teaching View (1080p)
+                    // 仓储工位教学视图
                     FillTeachCard(cat.stations[8], 0);
                     RenderShot(Path.Combine(ArtifactShotDir, "teach_05_warehouse_st09_1080p.png"),
                         cat.stations[8].focusCameraPos, cat.stations[8].focusLookAtPos, 54f, hudCanvas, 1920, 1080);

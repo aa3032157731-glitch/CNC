@@ -1,0 +1,10 @@
+NVIDIA GeForce RTX 3050 Laptop GPU Direct3D11 quality 5
+capture 00_start
+capture 01_portal
+warehouse 1920x1080 300 frames: 185.7 fps, p95 7.27 ms
+capture 02_spinning
+ring 1920x1080 300 frames: 233.8 fps, p95 8.27 ms
+capture 03_line
+capture 04_detail
+capture 05_bridge
+DONE

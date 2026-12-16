@@ -1,5 +1,6 @@
 using UnityEngine;
 
+/// <summary>按仿真时钟驱动细纱部件，每八秒反向。</summary>
 public class Xishadong : MonoBehaviour
 {
     public float speed;

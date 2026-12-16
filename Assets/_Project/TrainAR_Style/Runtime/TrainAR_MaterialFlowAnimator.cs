@@ -9,17 +9,7 @@ namespace CNC.TrainAR
         RedAlarm = 2
     }
 
-    /// <summary>
-    /// Drives full real-time dynamic raw-material -> intermediate-fiber -> output-product animation
-    /// across all 6 stages of the ST-03 Carding Machine (梳棉机):
-    /// 1. Descending stacked raw cotton batt layers inside cutaway feed chute
-    /// 2. Falling cotton seed-hull / leaf impurities beneath Licker-in mote knives
-    /// 3. High-speed cotton tufts stretching into aligned single fibers around Main Cylinder & Flats
-    /// 4. Continuously streaming carded cotton web + live nep defects when Flat Gauge is out of spec
-    /// 5. Sliver fiber flow gliding through condenser trumpet -> calender rollers -> overhead coiler
-    /// 6. Live rotating coiler nozzle strand + 11 progressively stacking helical sliver coils
-    ///    compressing the spring-loaded follower disc & visible internal spring inside the cutaway sliver can!
-    /// </summary>
+    /// <summary>模拟喂棉、分梳、成网和圈条过程，按时间推进各段物料形态。</summary>
     public class TrainAR_MaterialFlowAnimator : MonoBehaviour
     {
         [Header("Core Animator Link")]
@@ -57,7 +47,10 @@ namespace CNC.TrainAR
         [Header("Live Output Product State")]
         [Range(0f, 1f)] public float canFillProgress = 0.65f;
         public bool autoCycleCanFill = true;
+        public bool externalAgvDispatchMode = true;
         public float fullHoldSeconds = 2.5f;
+
+        public bool IsCanFullWaitingForAgv => canFillProgress >= 0.985f && !calenderJamFault && !canOverflowFault;
 
         [Header("3D Fault Visuals & Live Status Beacon")]
         public GameObject faultJamCottonClump;
@@ -183,7 +176,7 @@ namespace CNC.TrainAR
             UpdateBeaconVisuals();
             UpdateFaultMeshes();
 
-            // Keep assembly mode super crisp & uncluttered (pause flying loose motes/tufts while assembling!)
+            // 装配观察期间暂停飞散物料，避免遮挡部件
             bool inAssembly = cardingAnimator.IsAssemblyTrainingActive;
             bool running = cardingAnimator.isRunning && cardingAnimator.speedScale > 0.001f && !inAssembly;
 
@@ -208,29 +201,30 @@ namespace CNC.TrainAR
             float cylScale = Mathf.Clamp(cardingAnimator.cylinderRpm / 500f, 0.5f, 1.6f) * cardingAnimator.speedScale;
             float doffScale = Mathf.Clamp(cardingAnimator.dofferSpeedMpm / 100f, 0.4f, 1.8f) * cardingAnimator.speedScale;
 
-            // Advance phases synchronized to real engineering process sliders
+            // 根据工艺滑块同步推进物料相位
             _feedPhase = (_feedPhase + dt * 0.16f * doffScale) % 1f;
             _impurityTime += dt * 1.45f * cylScale;
             _flockPhase = (_flockPhase + dt * 0.42f * cylScale) % 1f;
             _sliverPhase = (_sliverPhase + dt * 0.45f * doffScale) % 1f;
             _nepPhase = (_nepPhase + dt * 0.32f * doffScale) % 1f;
 
-            // Advance live sliver can filling cycle (pause filling when jammed or already overflowing)
+            // 堵花时暂停条筒装填
             if (autoCycleCanFill && !calenderJamFault && !canOverflowFault)
             {
                 if (canFillProgress < 1f)
                 {
-                    canFillProgress = Mathf.Min(1f, canFillProgress + dt * 0.055f * doffScale);
+                    canFillProgress = Mathf.Min(1f, canFillProgress + dt * 0.085f * doffScale);
                 }
-                else
+                else if (!externalAgvDispatchMode)
                 {
                     _fullHoldTimer += dt;
                     if (_fullHoldTimer >= fullHoldSeconds)
                     {
                         _fullHoldTimer = 0f;
-                        canFillProgress = 0.05f; // Automatic doffing / fresh empty can cycle!
+                        canFillProgress = 0.05f; // 独立演示时自动落筒并换空筒
                     }
                 }
+                // 外部车辆调度时保持满筒，等待取货确认
             }
 
             UpdateFeedBattLayers();
@@ -333,11 +327,11 @@ namespace CNC.TrainAR
                 var t = feedBattLayers[i];
                 if (t == null) continue;
 
-                // u = 0 at top hopper -> u = 1 at bottom fluted feed roller
+                // 路径参数从料斗顶部的 0 增至喂棉罗拉处的 1
                 float u = ((i / (float)n) + _feedPhase) % 1f;
                 float y = Mathf.Lerp(feedTopY, feedBottomY, u);
 
-                // Smooth entry growth at top & gentle mechanical compression into feed plate at bottom!
+                // 入口渐显，接近罗拉时压缩棉束
                 float enterScale = Mathf.SmoothStep(0.35f, 1.0f, Mathf.Clamp01(u * 6.5f));
                 float compressY = Mathf.Lerp(1.0f, 0.56f, Mathf.Clamp01((u - 0.78f) / 0.22f));
                 float compressX = Mathf.Lerp(1.0f, 0.86f, Mathf.Clamp01((u - 0.82f) / 0.18f));
@@ -362,15 +356,15 @@ namespace CNC.TrainAR
                 if (!active) continue;
 
                 float phase = ((_impurityTime * 0.55f) + (i / (float)n) * 1.37f) % 1f;
-                // Spread across visible front-half cutaway drop zone beneath Licker-in & brass mote knives
+                // 将杂质分布在刺辊下方可见的剖切区
                 float zSpread = Mathf.Lerp(-0.44f, 0.18f, 0.5f + 0.5f * Mathf.Sin(i * 17.3f + 0.7f));
-                // Drops cleanly in open air gap (Y=0.73 -> 0.47) past the 2 brass mote knives into lower trash collector
+                // 利用刀片之间的净空下落
                 float knifeOffset = (i % 2 == 0) ? -0.15f : 0.06f;
                 float startX = lickerCenterXY.x + knifeOffset + Mathf.Cos(i * 9.1f) * 0.045f;
                 float startY = lickerCenterXY.y - 0.21f;
 
                 float x = startX + (knifeOffset * 0.45f - 0.03f) * phase;
-                float y = startY - 0.06f * phase - 0.21f * phase * phase; // parabolic gravity drop into collector tray
+                float y = startY - 0.06f * phase - 0.21f * phase * phase; // 按抛物线落入收集盘
 
                 float s = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(phase * 9f)) *
                           Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - phase) * 5f));
@@ -402,7 +396,7 @@ namespace CNC.TrainAR
 
                 if (u < 0.28f)
                 {
-                    // Stage A: Riding over upper arc of Licker-in (chunky raw cotton flock!)
+                    // 棉块沿刺辊上弧移动
                     float t = u / 0.28f;
                     float angDeg = Mathf.Lerp(168f, 12f, t);
                     float ang = angDeg * Mathf.Deg2Rad;
@@ -412,14 +406,14 @@ namespace CNC.TrainAR
                 }
                 else
                 {
-                    // Stage B: Swept onto Main Cylinder -> visibly stretched & aligned into fine single fibers under Revolving Flats!
+                    // 转移至锡林时逐渐伸直并排列
                     float t = (u - 0.28f) / 0.72f;
                     float angDeg = Mathf.Lerp(166f, 8f, t);
                     float ang = angDeg * Mathf.Deg2Rad;
                     pos = mainCylinderCenterXY + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * 0.634f;
                     tangentDeg = angDeg - 90f;
 
-                    // Visual transformation: chunky flock -> elongated sleek single-fiber ribbon!
+                    // 将蓬松棉块拉长成纤维状
                     float stretch = Mathf.SmoothStep(0f, 1f, t);
                     scale = new Vector3(
                         Mathf.Lerp(1.05f, 2.15f, stretch),
@@ -427,7 +421,7 @@ namespace CNC.TrainAR
                         Mathf.Lerp(1.00f, 1.28f, stretch));
                 }
 
-                // Smooth fade in/out at entry and transfer to doffer
+                // 在入口和交接到道夫时渐隐渐显
                 float edgeFade = Mathf.Clamp01(u * 14f) * Mathf.Clamp01((1f - u) * 12f);
                 f.localPosition = new Vector3(pos.x, pos.y, zLane);
                 f.localRotation = Quaternion.Euler(0f, 0f, tangentDeg);
@@ -440,7 +434,7 @@ namespace CNC.TrainAR
             if (cottonWebRenderer == null) return;
             _webUvOffset = (_webUvOffset - dt * 0.55f * doffScale) % 10f;
 
-            // Zero-allocation MaterialPropertyBlock UV scroll (preserves sharedMaterials across StyleSwitcher toggles!)
+            // 复用材质属性块滚动纹理，保持共享材质不变
             if (_webMpb == null) _webMpb = new MaterialPropertyBlock();
             cottonWebRenderer.GetPropertyBlock(_webMpb, 0);
             var st = new Vector4(1.8f, 2.6f, 0f, _webUvOffset);
@@ -475,8 +469,7 @@ namespace CNC.TrainAR
         {
             if (nepDefectBeads == null || nepDefectBeads.Length == 0 || cardingAnimator == null) return;
 
-            // Live engineering defect visualization: when Flat Gauge > 0.25mm (or Fault preset!),
-            // uncarded cotton nep specks visibly ride across the Doffer cotton web!
+            // 根据盖板隔距表现棉结等缺陷
             float severity = Mathf.InverseLerp(0.24f, 0.32f, cardingAnimator.flatGaugeMm);
             bool showNeps = severity > 0.05f && !cardingAnimator.IsAssemblyTrainingActive;
 
@@ -490,7 +483,7 @@ namespace CNC.TrainAR
                 if (!visible) continue;
 
                 float u = ((i / (float)nepDefectBeads.Length) + _nepPhase) % 1f;
-                // Rides from top of Doffer (102 deg) -> front of Doffer (14 deg) -> tapering toward trumpet!
+                // 沿道夫从顶部向前方移动
                 float ang = Mathf.Lerp(102f, 14f, Mathf.Clamp01(u / 0.72f)) * Mathf.Deg2Rad;
                 Vector2 xy;
                 float zHalf;
@@ -518,15 +511,15 @@ namespace CNC.TrainAR
 
             int totalLayers = sliverCoilLayers.Length;
             float layerStep = 0.075f;
-            float topSurfaceY = 0.96f; // Top coil always stays near the top rim as the spring follower sinks!
+            float topSurfaceY = 0.96f; // 托板下沉时保持最上层棉条接近筒口
             float filledHeight = Mathf.Max(0.08f, canFillProgress * (totalLayers * layerStep));
 
-            // 1. Move internal spring-loaded follower plate downward as sliver accumulates!
+            // 按装填量下移托板
             float plateY = Mathf.Clamp(topSurfaceY - filledHeight, 0.14f, 0.88f);
             if (sliverFollowerPlate != null)
                 sliverFollowerPlate.localPosition = new Vector3(coilerCenterXZ.x, plateY, coilerCenterXZ.y);
 
-            // 2. Compress the visible helical steel pantograph spring cleanly between can bottom (Y=0.09) and follower plate!
+            // 压缩托板下方的螺旋弹簧
             if (canInternalSpring != null)
             {
                 float springBot = 0.095f;
@@ -535,7 +528,7 @@ namespace CNC.TrainAR
                 canInternalSpring.localScale = new Vector3(1f, springH, 1f);
             }
 
-            // 3. Stack the 11 individual helical sliver coil layers neatly atop the descending follower plate!
+            // 将 11 层螺旋棉条堆放在托板上方
             float activeFloat = canFillProgress * totalLayers;
             float topCoilActualY = plateY + 0.045f;
 
@@ -552,7 +545,7 @@ namespace CNC.TrainAR
                 float targetY = plateY + 0.052f + i * layerStep;
                 topCoilActualY = targetY;
 
-                // Newly laying top coil scales cleanly into place + gentle spin sync with coiler!
+                // 新铺的顶层逐渐成形并随圈条口转动
                 float grow = Mathf.SmoothStep(0.15f, 1.0f, layerProgress);
                 coil.localPosition = new Vector3(coilerCenterXZ.x, targetY, coilerCenterXZ.y);
                 coil.localScale = new Vector3(grow, grow, grow);
@@ -560,7 +553,7 @@ namespace CNC.TrainAR
                     coil.Rotate(0f, 95f * dtScaled, 0f, Space.Self);
             }
 
-            // 4. Dynamically bridge the rotating brass Coiler Nozzle tip down to the top growing sliver coil!
+            // 动态连接圈条口与棉条顶层
             if (coilerLiveStrand != null)
             {
                 bool showStrand = !calenderJamFault && (cardingAnimator == null || !cardingAnimator.IsAssemblyTrainingActive);
@@ -569,7 +562,7 @@ namespace CNC.TrainAR
                 Vector3 nozzleLocal = new Vector3(coilerCenterXZ.x + 0.075f, 1.21f, coilerCenterXZ.y - 0.02f);
                 if (coilerDisc != null)
                 {
-                    // Compute eccentric nozzle tip position in machine local space from coilerDisc's real rotation!
+                    // 在机器局部坐标中求偏心出口位置
                     Vector3 worldNozzle = coilerDisc.TransformPoint(new Vector3(0.082f, -0.045f, -0.02f));
                     nozzleLocal = coilerLiveStrand.parent.InverseTransformPoint(worldNozzle);
                 }

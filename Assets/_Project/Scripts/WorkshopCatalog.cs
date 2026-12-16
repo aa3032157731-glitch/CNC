@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace CNC.DigitalTwin
 {
+    /// <summary>设备规格的单个名称、数值与单位。</summary>
     [Serializable]
     public class MachineSpecItem
     {
@@ -20,6 +21,7 @@ namespace CNC.DigitalTwin
         }
     }
 
+    /// <summary>基础工位使用的单道测验及答案。</summary>
     [Serializable]
     public class TeachingQuizItem
     {
@@ -29,6 +31,7 @@ namespace CNC.DigitalTwin
         [TextArea(2, 4)] public string explanation;
     }
 
+    /// <summary>工位工艺说明、所属车间、镜头预设及模拟额定参数。</summary>
     [Serializable]
     public class StationInfo
     {
@@ -72,6 +75,7 @@ namespace CNC.DigitalTwin
         public float nominalLoadPct = 82f;
     }
 
+    /// <summary>九工段的静态目录。场景未绑定配置时使用内置默认表。</summary>
     [CreateAssetMenu(fileName = "WorkshopCatalog", menuName = "CNC DigitalTwin/Workshop Catalog")]
     public class WorkshopCatalog : ScriptableObject
     {

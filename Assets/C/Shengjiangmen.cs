@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>根据控制标志提升卷帘门并限制行程。</summary>
 public class Shengjiangmen : MonoBehaviour
 {
     public float speed = 1;

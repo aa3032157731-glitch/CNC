@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="768" viewBox="0 0 1200 768" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif"><title>系统总体架构</title>
+<defs><marker id="arr" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="#47697F"/></marker><marker id="tri" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto"><path d="M1 1 L13 7 L1 13 Z" fill="white" stroke="#47697F"/></marker></defs>
+<rect width="1200" height="768" fill="white"/>
+<rect x="42" y="36" width="8" height="35" rx="1" stroke="#00796E" stroke-width="1.5" fill="#00796E"/>
+<text x="70" y="64" font-size="31" fill="#162E42" font-weight="700" text-anchor="start">系统总体架构</text>
+<text x="1158" y="61" font-size="19" fill="#465F73" font-weight="700" text-anchor="end">CNC    /    01</text>
+<path d="M 42 94 H1158" fill="none" stroke="#D2DFE7" stroke-width="1.5"/>
+<rect x="42" y="120" width="1116" height="106" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="#F3F7FA"/>
+<text x="66" y="181" font-size="23" fill="#162E42" font-weight="700" text-anchor="start">表现与交互层</text>
+<rect x="295" y="141" width="197" height="64" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="white"/>
+<text x="393.5" y="180.0" font-size="21" fill="#162E42" font-weight="700" text-anchor="middle">工厂总览</text>
+<rect x="507" y="141" width="197" height="64" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="white"/>
+<text x="605.5" y="180.0" font-size="21" fill="#162E42" font-weight="700" text-anchor="middle">单机面板</text>
+<rect x="719" y="141" width="197" height="64" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="white"/>
+<text x="817.5" y="180.0" font-size="21" fill="#162E42" font-weight="700" text-anchor="middle">部件拾取</text>
+<rect x="931" y="141" width="197" height="64" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="white"/>
+<text x="1029.5" y="180.0" font-size="21" fill="#162E42" font-weight="700" text-anchor="middle">批次追踪</text>
+<path d="M 395 226 v43" fill="none" stroke="#47697F" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M 807 271 v-43" fill="none" stroke="#47697F" stroke-width="2" marker-end="url(#arr)"/>
+<text x="600" y="257" font-size="18" fill="#465F73" font-weight="400" text-anchor="middle">交互指令和状态反馈</text>
+<rect x="42" y="271" width="1116" height="106" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="#F3F7FA"/>
+<text x="66" y="332" font-size="23" fill="#162E42" font-weight="700" text-anchor="start">业务逻辑层</text>
+<rect x="295" y="292" width="197" height="64" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="#E6F6F2"/>
+<text x="393.5" y="331.0" font-size="21" fill="#00796E" font-weight="700" text-anchor="middle">交互模式</text>
+<rect x="507" y="292" width="197" height="64" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="#E6F6F2"/>
+<text x="605.5" y="331.0" font-size="21" fill="#00796E" font-weight="700" text-anchor="middle">实训会话</text>
+<rect x="719" y="292" width="197" height="64" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="#E6F6F2"/>
+<text x="817.5" y="331.0" font-size="21" fill="#00796E" font-weight="700" text-anchor="middle">排障状态机</text>
+<rect x="931" y="292" width="197" height="64" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="#E6F6F2"/>
+<text x="1029.5" y="331.0" font-size="21" fill="#00796E" font-weight="700" text-anchor="middle">考核评分</text>
+<path d="M 395 377 v43" fill="none" stroke="#47697F" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M 807 422 v-43" fill="none" stroke="#47697F" stroke-width="2" marker-end="url(#arr)"/>
+<text x="600" y="408" font-size="18" fill="#465F73" font-weight="400" text-anchor="middle">设备控制和遥测</text>
+<rect x="42" y="422" width="1116" height="106" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="#F3F7FA"/>
+<text x="66" y="483" font-size="23" fill="#162E42" font-weight="700" text-anchor="start">数字孪生仿真层</text>
+<rect x="295" y="443" width="197" height="64" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="white"/>
+<text x="393.5" y="482.0" font-size="21" fill="#162E42" font-weight="700" text-anchor="middle">仿真时钟</text>
+<rect x="507" y="443" width="197" height="64" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="white"/>
+<text x="605.5" y="482.0" font-size="21" fill="#162E42" font-weight="700" text-anchor="middle">设备运动</text>
+<rect x="719" y="443" width="197" height="64" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="white"/>
+<text x="817.5" y="482.0" font-size="21" fill="#162E42" font-weight="700" text-anchor="middle">物流联动</text>
+<rect x="931" y="443" width="197" height="64" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="white"/>
+<text x="1029.5" y="482.0" font-size="21" fill="#162E42" font-weight="700" text-anchor="middle">视图与状态灯</text>
+<path d="M 395 528 v43" fill="none" stroke="#47697F" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M 807 573 v-43" fill="none" stroke="#47697F" stroke-width="2" marker-end="url(#arr)"/>
+<text x="600" y="559" font-size="18" fill="#465F73" font-weight="400" text-anchor="middle">课程读取和资源绑定</text>
+<rect x="42" y="573" width="1116" height="106" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="#F3F7FA"/>
+<text x="66" y="634" font-size="23" fill="#162E42" font-weight="700" text-anchor="start">数据与资源层</text>
+<rect x="295" y="594" width="197" height="64" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="white"/>
+<text x="393.5" y="633.0" font-size="21" fill="#162E42" font-weight="700" text-anchor="middle">工艺目录</text>
+<rect x="507" y="594" width="197" height="64" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="white"/>
+<text x="605.5" y="633.0" font-size="21" fill="#162E42" font-weight="700" text-anchor="middle">设备课程</text>
+<rect x="719" y="594" width="197" height="64" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="white"/>
+<text x="817.5" y="633.0" font-size="21" fill="#162E42" font-weight="700" text-anchor="middle">内存进度</text>
+<rect x="931" y="594" width="197" height="64" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="white"/>
+<text x="1029.5" y="633.0" font-size="21" fill="#162E42" font-weight="700" text-anchor="middle">模型与材质</text>
+<path d="M 42 704 H1158" fill="none" stroke="#D2DFE7" stroke-width="1.5"/>
+<text x="42" y="741" font-size="17" fill="#465F73" font-weight="400" text-anchor="start">按职责划分逻辑层。业务层也直接读取设备课程和会话进度。所有模块在同一个 Windows 客户端内运行。</text>
+</svg>

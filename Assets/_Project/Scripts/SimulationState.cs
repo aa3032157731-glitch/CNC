@@ -4,20 +4,22 @@ using UnityEngine;
 
 namespace CNC.DigitalTwin
 {
+    /// <summary>仅在当前场景保留的带时间戳事件。</summary>
     public struct EventLogEntry
     {
         public string timestamp;
-        public string level; // INFO, WARN, OK
+        public string level; // 日志等级，信息、警告或成功
         public string message;
     }
 
-    /// <summary>
-    /// Central reactive simulation & digital twin telemetry state hub.
-    /// Synchronizes global speed/pause with URP shaders, legacy scripts, and HUD dashboards.
-    /// </summary>
+    /// <summary>全厂运行参数与模拟遥测的状态中心。推进仿真时钟并向材质、工位和仪表盘广播变化。</summary>
     public class SimulationState : MonoBehaviour
     {
         public static SimulationState Instance { get; private set; }
+
+        public TrainingSessionController Training { get; } = new TrainingSessionController();
+        public InteractionModeController Interaction { get; } = new InteractionModeController();
+        public event Action<TrainingChanged> OnTrainingChanged;
 
         [Header("Catalog")]
         public WorkshopCatalog catalog;
@@ -33,12 +35,12 @@ namespace CNC.DigitalTwin
         public bool showWorldMarkers = true;
         public bool roofCutawayEnabled = false;
 
-        // Per-station states
+        // 按工位索引记录运行与学习状态
         public bool[] stationRunning = new bool[9];
         public bool[] stationLearned = new bool[9];
         public bool[] stationQuizPassed = new bool[9];
 
-        // Live KPIs
+        // 模拟生产指标
         public float totalOutputKg { get; private set; } = 1842.5f;
         public int qualifiedCount { get; private set; } = 1246;
         public int unqualifiedCount { get; private set; } = 31;
@@ -51,7 +53,7 @@ namespace CNC.DigitalTwin
 
         public readonly List<EventLogEntry> eventLogs = new List<EventLogEntry>(32);
 
-        // Events
+        // 状态变更通知
         public event Action<AppMode> OnModeChanged;
         public event Action<int> OnStationSelected;
         public event Action OnSimulationChanged;
@@ -83,6 +85,9 @@ namespace CNC.DigitalTwin
                 return;
             }
             Instance = this;
+            Array.Clear(stationLearned, 0, stationLearned.Length);
+            Array.Clear(stationQuizPassed, 0, stationQuizPassed.Length);
+            Training.Changed += MirrorProgress;
 
             currentMode = AppLaunchContext.InitialMode;
             selectedStationIndex = AppLaunchContext.InitialStationIndex;
@@ -90,7 +95,7 @@ namespace CNC.DigitalTwin
             for (int i = 0; i < 9; i++)
                 stationRunning[i] = true;
 
-            // Initialize warehouse 4x4 occupancy matrix realistically
+            // 将占用数量映射到 4×4 货位矩阵
             for (int i = 0; i < 16; i++)
                 warehouseSlotStates[i] = i < occupiedWarehouseSlots;
 
@@ -105,7 +110,7 @@ namespace CNC.DigitalTwin
             simTime += dt;
             Shader.SetGlobalFloat(SimTimeShaderId, simTime);
 
-            // Sync with legacy grabber static flag if running
+            // 仅统计已启用的工位，用于估算产量和设备综合效率
             int runningCount = 0;
             for (int i = 0; i < stationRunning.Length; i++)
                 if (stationRunning[i]) runningCount++;
@@ -119,7 +124,7 @@ namespace CNC.DigitalTwin
                     float ratio = runningCount / 9f;
                     totalOutputKg += UnityEngine.Random.Range(0.45f, 0.85f) * ratio;
 
-                    // Simulated inspection throughput synced with factory run rate
+                    // 只在末端质检工位运行时抽样生成检测结果
                     if (stationRunning[8])
                     {
                         bool qual = UnityEngine.Random.value <= 0.965f;
@@ -160,9 +165,8 @@ namespace CNC.DigitalTwin
             totalOutputKg = 1842.5f;
             qualifiedCount = 1246;
             unqualifiedCount = 31;
-            occupiedWarehouseSlots = 11;
             for (int i = 0; i < 9; i++) stationRunning[i] = true;
-            for (int i = 0; i < 16; i++) warehouseSlotStates[i] = i < occupiedWarehouseSlots;
+            if (!_physicalInventory) SetWarehouseSlotCount(11);
             PushLog("OK", "产线仿真参数与统计指标已复位");
             OnSimulationChanged?.Invoke();
             OnTelemetryTick?.Invoke();
@@ -185,7 +189,6 @@ namespace CNC.DigitalTwin
             selectedStationIndex = idx;
             if (idx >= 0)
             {
-                stationLearned[idx] = true;
                 var st = Stations[idx];
                 PushLog("INFO", $"聚焦查看工位 [{st.code} {st.name}]");
             }
@@ -200,30 +203,37 @@ namespace CNC.DigitalTwin
             OnModeChanged?.Invoke(mode);
         }
 
-        public void MarkQuizPassed(int idx)
+        private void OnDestroy()
+        {
+            Training.Changed -= MirrorProgress;
+            if (Instance == this) Instance = null;
+        }
+
+        private void MirrorProgress(TrainingChanged change) =>
+            SetTrainingOutcome(change.Station, change.Learned, change.Passed);
+
+        /// <summary>只在状态变化时通知总览。保留原序列化数组作为兼容旧面板的只读投影。</summary>
+        internal void SetTrainingOutcome(int idx, bool learned, bool passed)
         {
             if (idx < 0 || idx >= stationQuizPassed.Length) return;
-            stationQuizPassed[idx] = true;
-            stationLearned[idx] = true;
-            PushLog("OK", $"完成 [{Stations[idx].code} {Stations[idx].shortName}] 工艺随堂考核");
-            OnTelemetryTick?.Invoke();
+            bool previous = stationQuizPassed[idx];
+            if (stationLearned[idx] == learned && previous == passed) return;
+            stationLearned[idx] = learned;
+            stationQuizPassed[idx] = passed;
+            if (previous != passed)
+                PushLog(passed ? "OK" : "INFO", $"[{Stations[idx].code} {Stations[idx].shortName}] " +
+                    (passed ? "实训达标" : "当前未达标"));
+            OnTrainingChanged?.Invoke(new TrainingChanged(idx, learned, passed));
         }
+
+        // 仅供旧版单题入口使用，详细课程须以评分引擎为准。
+        public void MarkQuizPassed(int idx) => SetTrainingOutcome(idx, true, true);
 
         public void RecordInspectionResult(bool qualified, bool logWarn = true)
         {
             if (qualified)
             {
                 qualifiedCount++;
-                // Periodically cycle warehouse slots between 10 and 16 to show live inbound/outbound
-                if (qualifiedCount % 12 == 0)
-                {
-                    int slot = UnityEngine.Random.Range(0, 16);
-                    warehouseSlotStates[slot] = !warehouseSlotStates[slot];
-                    int occ = 0;
-                    for (int i = 0; i < 16; i++) if (warehouseSlotStates[i]) occ++;
-                    if (occ < 8) { warehouseSlotStates[slot] = true; occ++; }
-                    occupiedWarehouseSlots = occ;
-                }
             }
             else
             {
@@ -233,14 +243,32 @@ namespace CNC.DigitalTwin
             }
         }
 
+        private bool _physicalInventory;
+        // 只在整盘实际落架或取离时发布库存，质检计数和车辆抵达不写货位。
+        public void PublishWarehouse(GameObject[] pallets)
+        {
+            if (pallets == null || pallets.Length != warehouseSlotStates.Length) return;
+            _physicalInventory = true;
+            int count = 0;
+            for (int i = 0; i < pallets.Length; i++)
+            {
+                warehouseSlotStates[i] = pallets[i] != null;
+                if (warehouseSlotStates[i]) count++;
+            }
+            occupiedWarehouseSlots = count;
+            OnTelemetryTick?.Invoke();
+        }
+
         public void SetWarehouseSlotCount(int count)
         {
+            if (_physicalInventory) return;
             occupiedWarehouseSlots = Mathf.Clamp(count, 0, 16);
             for (int i = 0; i < 16; i++)
                 warehouseSlotStates[i] = i < occupiedWarehouseSlots;
             OnTelemetryTick?.Invoke();
         }
 
+        /// <summary>根据额定参数与周期扰动生成演示值，不代表外部传感器读数。</summary>
         public void GetLiveTelemetry(int idx, out float rpm, out float tempC, out float powerKw, out float loadPct)
         {
             var st = Stations[Mathf.Clamp(idx, 0, Stations.Count - 1)];

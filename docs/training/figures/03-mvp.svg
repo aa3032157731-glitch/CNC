@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="762" viewBox="0 0 1200 762" font-family="Microsoft YaHei, Noto Sans CJK SC, Source Han Sans SC, sans-serif"><title>单机实训的 MVP 协作关系</title>
+<defs><marker id="arr" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="#47697F"/></marker><marker id="tri" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto"><path d="M1 1 L13 7 L1 13 Z" fill="white" stroke="#47697F"/></marker></defs>
+<rect width="1200" height="762" fill="white"/>
+<rect x="42" y="36" width="8" height="35" rx="1" stroke="#00796E" stroke-width="1.5" fill="#00796E"/>
+<text x="70" y="64" font-size="31" fill="#162E42" font-weight="700" text-anchor="start">单机实训的 MVP 协作关系</text>
+<text x="1158" y="61" font-size="19" fill="#465F73" font-weight="700" text-anchor="end">CNC    /    03</text>
+<path d="M 42 94 H1158" fill="none" stroke="#D2DFE7" stroke-width="1.5"/>
+<rect x="42" y="147" width="310" height="116" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="#ECF5FC"/>
+<text x="197.0" y="182.0" font-size="22" fill="#22649B" font-weight="700" text-anchor="middle">界面视图</text>
+<text x="197.0" y="212.0" font-size="18" fill="#465F73" font-weight="400" text-anchor="middle">TrainingView</text>
+<text x="197.0" y="242.0" font-size="18" fill="#465F73" font-weight="400" text-anchor="middle">TrainingUIBuilder</text>
+<rect x="444" y="147" width="312" height="116" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="#E6F6F2"/>
+<text x="600.0" y="182.0" font-size="22" fill="#00796E" font-weight="700" text-anchor="middle">展示协调器</text>
+<text x="600.0" y="212.0" font-size="18" fill="#465F73" font-weight="400" text-anchor="middle">TrainingPresenter</text>
+<text x="600.0" y="242.0" font-size="18" fill="#465F73" font-weight="400" text-anchor="middle">绑定当前设备与课程</text>
+<rect x="850" y="147" width="308" height="116" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="#ECF5FC"/>
+<text x="1004.0" y="182.0" font-size="21" fill="#22649B" font-weight="700" text-anchor="middle">实训模型</text>
+<text x="1004.0" y="212.0" font-size="18" fill="#465F73" font-weight="400" text-anchor="middle">TrainingSessionController</text>
+<text x="1004.0" y="242.0" font-size="18" fill="#465F73" font-weight="400" text-anchor="middle">TrainingProgress</text>
+<path d="M 352 174 h90" fill="none" stroke="#47697F" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M 444 238 h-90" fill="none" stroke="#47697F" stroke-width="2" marker-end="url(#arr)"/>
+<text x="398" y="162" font-size="17" fill="#162E42" font-weight="400" text-anchor="middle">操作</text>
+<text x="398" y="225" font-size="17" fill="#162E42" font-weight="400" text-anchor="middle">刷新</text>
+<path d="M 756 174 h90" fill="none" stroke="#47697F" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M 848 238 h-90" fill="none" stroke="#47697F" stroke-width="2" marker-end="url(#arr)"/>
+<text x="802" y="162" font-size="17" fill="#162E42" font-weight="400" text-anchor="middle">命令</text>
+<text x="802" y="225" font-size="17" fill="#162E42" font-weight="400" text-anchor="middle">结果</text>
+<rect x="42" y="399" width="310" height="99" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="white"/>
+<text x="197.0" y="440.5" font-size="22" fill="#162E42" font-weight="700" text-anchor="middle">工厂总览</text>
+<text x="197.0" y="470.5" font-size="18" fill="#465F73" font-weight="400" text-anchor="middle">DigitalTwinHUD</text>
+<rect x="444" y="399" width="312" height="99" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="white"/>
+<text x="600.0" y="440.5" font-size="22" fill="#162E42" font-weight="700" text-anchor="middle">统一设备接口</text>
+<text x="600.0" y="470.5" font-size="18" fill="#465F73" font-weight="400" text-anchor="middle">IFactoryMachineUnit</text>
+<rect x="850" y="372" width="308" height="176" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="#F3F7FA"/>
+<text x="1004.0" y="422.0" font-size="22" fill="#162E42" font-weight="700" text-anchor="middle">教学规则</text>
+<text x="1004.0" y="452.0" font-size="18" fill="#465F73" font-weight="400" text-anchor="middle">StructureLearningService</text>
+<text x="1004.0" y="482.0" font-size="18" fill="#465F73" font-weight="400" text-anchor="middle">FaultScenarioEngine</text>
+<text x="1004.0" y="512.0" font-size="18" fill="#465F73" font-weight="400" text-anchor="middle">AssessmentEngine</text>
+<path d="M 600 263 V397" fill="none" stroke="#47697F" stroke-width="2" marker-end="url(#arr)"/>
+<text x="616" y="352" font-size="18" fill="#465F73" font-weight="400" text-anchor="start">聚焦和故障表现</text>
+<path d="M 1004 263 V370" fill="none" stroke="#47697F" stroke-width="2" marker-end="url(#arr)"/>
+<text x="1020" y="337" font-size="18" fill="#465F73" font-weight="400" text-anchor="start">调用</text>
+<path d="M 1106 263 V278 H1177 V694 H197 V663" fill="none" stroke="#47697F" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#arr)"/>
+<text x="642" y="686" font-size="18" fill="#465F73" font-weight="400" text-anchor="middle">会话事件同步到全厂状态</text>
+<rect x="42" y="573" width="310" height="88" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="white"/>
+<text x="197.0" y="609.0" font-size="22" fill="#162E42" font-weight="700" text-anchor="middle">全厂状态</text>
+<text x="197.0" y="639.0" font-size="18" fill="#465F73" font-weight="400" text-anchor="middle">SimulationState</text>
+<rect x="444" y="573" width="312" height="88" rx="7" stroke="#D2DFE7" stroke-width="1.5" fill="white"/>
+<text x="600.0" y="609.0" font-size="22" fill="#162E42" font-weight="700" text-anchor="middle">单机观察</text>
+<text x="600.0" y="639.0" font-size="18" fill="#465F73" font-weight="400" text-anchor="middle">MachineInspectionController</text>
+<path d="M 197 573 V500" fill="none" stroke="#47697F" stroke-width="2" marker-end="url(#arr)"/>
+<text x="210" y="541" font-size="18" fill="#465F73" font-weight="400" text-anchor="start">刷新进度</text>
+<path d="M 737 263 V280 H797 V617 H758" fill="none" stroke="#47697F" stroke-width="2" marker-end="url(#arr)"/>
+<text x="827" y="623" font-size="18" fill="#465F73" font-weight="400" text-anchor="start">切换零件视角</text>
+<path d="M 42 698 H1158" fill="none" stroke="#D2DFE7" stroke-width="1.5"/>
+<text x="42" y="735" font-size="17" fill="#465F73" font-weight="400" text-anchor="start">原单机组件保留场景引用与操作入口。展示协调器请求评分，成绩面板只读取结果。</text>
+</svg>

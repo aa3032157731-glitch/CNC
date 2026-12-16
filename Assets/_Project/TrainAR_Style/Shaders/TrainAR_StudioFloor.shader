@@ -1,3 +1,4 @@
+// 以阴影和随距离衰减的网格表现展厅地面，另写入深度和法线。
 Shader "TrainAR/URP/StudioFloor"
 {
     Properties
@@ -77,6 +78,7 @@ Shader "TrainAR/URP/StudioFloor"
                 Light mainLight = GetMainLight(shadowCoord);
 
                 float dist = length(IN.positionWS.xz);
+                // 以世界原点为中心，从 _FadeStart 到 _FadeEnd 逐渐淡出阴影和网格。
                 float radialMask = 1.0 - smoothstep(_FadeStart, _FadeEnd, dist);
 
                 half shadowMask = (1.0h - mainLight.shadowAttenuation) * _ShadowStrength * radialMask;
@@ -84,6 +86,7 @@ Shader "TrainAR/URP/StudioFloor"
 
                 if (_GridAlpha > 0.001h)
                 {
+                    // _GridScale 表示世界空间中的网格间距。用屏幕导数补偿远近变化，减少远景线条闪烁。
                     float2 g = abs(frac(IN.positionWS.xz / max(_GridScale, 0.05) - 0.5) - 0.5) / fwidth(IN.positionWS.xz / max(_GridScale, 0.05));
                     float lineMask = 1.0 - min(min(g.x, g.y), 1.0);
                     col = lerp(col, _ShadowColor.rgb, lineMask * _GridAlpha * radialMask);

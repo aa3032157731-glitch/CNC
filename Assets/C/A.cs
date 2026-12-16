@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>旧分拣线按合格标签把物料送往不同方向。</summary>
 public class A : MonoBehaviour
 {
     private void OnCollisionStay(Collision collision)

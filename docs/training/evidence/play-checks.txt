@@ -1,0 +1,175 @@
+NVIDIA GeForce RTX 3050 Laptop GPU Direct3D11 quality 5
+capture 00_start
+capture 01_portal
+warehouse 1920x1080 300 frames: 164.9 fps, p95 10.43 ms
+capture 02_spinning
+ring 1920x1080 300 frames: 195.4 fps, p95 10.08 ms
+capture 03_line
+PASS 9 stations and transport links
+PASS 5 bays on one hero
+PASS rear winding linkage
+PASS overview heading visible
+PASS independent LOD near=2 mid=2 far=1
+PASS six segments running
+PASS global pause freezes all six
+PASS resume 2x
+PASS ST07 local stop
+PASS ST07 local restart
+PASS grouped messages
+capture layout_1366x768
+PASS toolbar 1366x768
+capture layout_2560x1440
+PASS toolbar 2560x1440
+capture layout_2560x1080
+PASS toolbar 2560x1080
+PASS fold metrics
+capture 04_detail
+detail 1920x1080 300 frames: 246.3 fps, p95 8.15 ms
+capture 05_bridge
+capture 06_warehouse
+capture 07_racks
+capture 08_settings
+capture 09_help
+PASS walk hint timeout
+PASS ECM 12 m/s back=False lane=8 at (50.62, 3.81, 349.78) steps=158 maxDelta=0.081 hall=InspectionWarehouse
+PASS ECM 12 m/s back=True lane=8 at (54.78, 1.10, 312.24) steps=158 maxDelta=0.248 hall=SpinningHall
+PASS ECM 12 m/s back=False lane=9 at (60.32, 3.81, 349.72) steps=157 maxDelta=0.076 hall=InspectionWarehouse
+PASS ECM 12 m/s back=True lane=9 at (62.40, 1.10, 312.06) steps=158 maxDelta=0.098 hall=SpinningHall
+PASS ECM 28.8 m/s back=False lane=8 at (50.57, 3.81, 350.23) steps=66 maxDelta=0.090 hall=InspectionWarehouse
+PASS ECM 28.8 m/s back=True lane=8 at (54.82, 1.10, 311.86) steps=66 maxDelta=0.202 hall=SpinningHall
+PASS ECM 28.8 m/s back=False lane=9 at (60.31, 3.81, 349.83) steps=65 maxDelta=0.070 hall=InspectionWarehouse
+PASS ECM 28.8 m/s back=True lane=9 at (62.39, 1.10, 312.24) steps=65 maxDelta=0.196 hall=SpinningHall
+PASS 八段物流全部绑定
+PASS 初始统计
+PASS 物流 1 缓冲 8 % 下游供料及待料标志
+PASS 物流 2 缓冲 8 % 下游供料及待料标志
+PASS 物流 3 缓冲 8 % 下游供料及待料标志
+PASS 物流 4 缓冲 8 % 下游供料及待料标志
+PASS 物流 5 缓冲 8 % 下游供料及待料标志
+PASS 物流 6 缓冲 8 % 下游供料及待料标志
+PASS 物流 7 缓冲 8 % 下游供料及待料标志
+PASS 物流 8 缓冲 8 % 下游供料及待料标志
+PASS 物流 1 缓冲 50 % 下游供料及待料标志
+PASS 物流 2 缓冲 50 % 下游供料及待料标志
+PASS 物流 3 缓冲 50 % 下游供料及待料标志
+PASS 物流 4 缓冲 50 % 下游供料及待料标志
+PASS 物流 5 缓冲 50 % 下游供料及待料标志
+PASS 物流 6 缓冲 50 % 下游供料及待料标志
+PASS 物流 7 缓冲 50 % 下游供料及待料标志
+PASS 物流 8 缓冲 50 % 下游供料及待料标志
+PASS 物流 1 缓冲 100 % 下游供料及待料标志
+PASS 物流 2 缓冲 100 % 下游供料及待料标志
+PASS 物流 3 缓冲 100 % 下游供料及待料标志
+PASS 物流 4 缓冲 100 % 下游供料及待料标志
+PASS 物流 5 缓冲 100 % 下游供料及待料标志
+PASS 物流 6 缓冲 100 % 下游供料及待料标志
+PASS 物流 7 缓冲 100 % 下游供料及待料标志
+PASS 物流 8 缓冲 100 % 下游供料及待料标志
+PASS BirdEyeOrbit 不计分
+PASS FirstPersonWalk 不计分
+PASS 巡检不计分 ST-01
+PASS 巡检不计分 ST-02
+PASS 巡检不计分 ST-03
+PASS 巡检不计分 ST-04
+PASS 巡检不计分 ST-05
+PASS 巡检不计分 ST-06
+PASS 巡检不计分 ST-07
+PASS 巡检不计分 ST-08
+PASS 巡检不计分 ST-09
+PASS 自动巡检完成一圈
+PASS 追踪不计分
+PASS 教学入口
+PASS 巡检中手动进入梳棉实训
+PASS 违规记录
+capture st03_violation
+capture st03_retry
+PASS 取消重练保留记录
+PASS 重练只清除梳棉记录，恢复局部停机和倍速
+PASS 重练从结构页开始
+PASS 退出时全厂暂停仍有效
+PASS 设备与课程一致 2
+capture st03_structure
+PASS 工位 3 工况 1 识别辅助操作部件
+PASS 工位 3 工况 2 识别辅助操作部件
+PASS 工位 3 工况 3 识别辅助操作部件
+PASS 82 分达标
+PASS 76 分撤销
+PASS 结构排障答题闭环 2
+PASS 重开成绩不刷日志
+PASS 重练按钮在画布内 (1366, 768)
+PASS 下一工位单行显示 (1366, 768)
+capture st03_score_1366x768
+PASS 重练按钮在画布内 (2560, 1440)
+PASS 下一工位单行显示 (2560, 1440)
+capture st03_score_2560x1440
+PASS 重练按钮在画布内 (2560, 1080)
+PASS 下一工位单行显示 (2560, 1080)
+capture st03_score_2560x1080
+PASS 重练按钮在画布内 (1920, 1080)
+PASS 下一工位单行显示 (1920, 1080)
+capture st03_score_1920x1080
+PASS 总览显示当前通过
+capture training_summary
+PASS 满分后违规撤销
+PASS 总览同步撤销
+PASS 设备与课程一致 0
+PASS 工位 1 工况 1 识别辅助操作部件
+PASS 工位 1 工况 2 识别辅助操作部件
+PASS 工位 1 工况 3 识别辅助操作部件
+PASS 结构排障答题闭环 0
+PASS 设备与课程一致 1
+PASS 工位 2 工况 1 识别辅助操作部件
+PASS 工位 2 工况 2 识别辅助操作部件
+PASS 工位 2 工况 3 识别辅助操作部件
+PASS 结构排障答题闭环 1
+PASS 设备与课程一致 3
+PASS 工位 4 工况 1 识别辅助操作部件
+PASS 工位 4 工况 2 识别辅助操作部件
+PASS 工位 4 工况 3 识别辅助操作部件
+PASS 结构排障答题闭环 3
+PASS 设备与课程一致 4
+PASS 工位 5 工况 1 识别辅助操作部件
+PASS 工位 5 工况 2 识别辅助操作部件
+PASS 工位 5 工况 3 识别辅助操作部件
+PASS 结构排障答题闭环 4
+PASS 设备与课程一致 5
+PASS 工位 6 工况 1 识别辅助操作部件
+PASS 工位 6 工况 2 识别辅助操作部件
+PASS 工位 6 工况 3 识别辅助操作部件
+PASS 结构排障答题闭环 5
+PASS 设备与课程一致 6
+PASS 工位 7 工况 1 识别辅助操作部件
+PASS 工位 7 工况 2 识别辅助操作部件
+PASS 工位 7 工况 3 识别辅助操作部件
+PASS 结构排障答题闭环 6
+PASS 设备与课程一致 7
+PASS 工位 8 工况 1 识别辅助操作部件
+PASS 工位 8 工况 2 识别辅助操作部件
+PASS 工位 8 工况 3 识别辅助操作部件
+PASS 结构排障答题闭环 7
+PASS 设备与课程一致 8
+PASS 工位 9 工况 1 识别辅助操作部件
+PASS 工位 9 工况 2 识别辅助操作部件
+PASS 工位 9 工况 3 识别辅助操作部件
+PASS 结构排障答题闭环 8
+PASS 九个工位独立累计
+PASS 再次巡检保留原成绩
+PASS tour
+capture 10_training
+PASS ST07 training pause
+PASS exploded view
+capture 11_fault
+capture 12_quiz
+PASS focus ST-01
+PASS focus ST-02
+PASS focus ST-03
+PASS focus ST-04
+PASS focus ST-05
+PASS focus ST-06
+PASS focus ST-07
+PASS focus ST-08
+PASS focus ST-09
+capture 13_journey
+PASS journey
+PASS return from training and journey
+DONE

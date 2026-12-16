@@ -5,10 +5,7 @@ using UnityEngine;
 
 namespace CNC.TrainAR.Editor
 {
-    /// <summary>
-    /// Batchmode build + 6-shot 1920x1080 verification capture for Layout 1 (Cinema Bottom Guide Strip,
-    /// 88% unobstructed 3D viewport, progressive disclosure details & view tools, 3-stage linear flow).
-    /// </summary>
+    /// <summary>批量构建独立梳棉展示并截取六张全高清教学画面。</summary>
     public static class TrainAR_RenderVerifier
     {
         private const string OutputDir = @"C:\Users\qqcom\.gemini\antigravity\brain\74f93622-fb00-4d38-9dcd-d3628cc49125\renders_layout1";
@@ -48,7 +45,7 @@ namespace CNC.TrainAR.Editor
 
             Canvas hud = ctrl.BuildTrainingStudioHud(forceScreenSpaceCamera: true);
 
-            // 1. Stage 1 Default Collapsed -> Clean 3D + 「高产梳棉机 +」 + Big Readable Bottom Bar!
+            // 收起详情的结构页
             ctrl.SwitchTrainingModule(TrainingModule.Structure);
             ctrl.SelectStructureStage(4);
             anim.SetFocusedPart("");
@@ -56,14 +53,14 @@ namespace CNC.TrainAR.Editor
             CaptureAngle(cam, "01_Layout1_Stage1_Clean88Pct.png",
                 new Vector3(2.38f, 2.34f, -6.02f), new Vector3(0.08f, 0.96f, 0f), 31f);
 
-            // 2. Clicked 「高产梳棉机」 -> Equipment Science & Safety Precautions Popover + Details Open!
+            // 展开设备百科
             ctrl.SetDeviceInfoOpen(true);
             ctrl.SetToolsOpen(true);
             Canvas.ForceUpdateCanvases();
             CaptureAngle(cam, "02_Layout1_Stage1_DetailsAndToolsOpen.png",
                 new Vector3(2.38f, 2.34f, -6.02f), new Vector3(0.08f, 0.96f, 0f), 31f);
 
-            // 3. Stage 2 Fault A Collapsed Clean
+            // 工况 A 排障页
             ctrl.SetDeviceInfoOpen(false);
             ctrl.SetToolsOpen(false);
             ctrl.SwitchTrainingModule(TrainingModule.FaultOps);
@@ -72,28 +69,28 @@ namespace CNC.TrainAR.Editor
             CaptureAngle(cam, "03_Layout1_Stage2_FaultA_Clean.png",
                 new Vector3(2.38f, 2.34f, -6.02f), new Vector3(0.08f, 0.96f, 0f), 31f);
 
-            // 4. Stage 2 Safety Violation Banner + Expanded HMI/SOP Detail Drawer!
+            // 违规提示与展开详情
             ctrl.OnFaultActionPrimaryClearOrInspect();
             ctrl.SetDetailsOpen(true);
             Canvas.ForceUpdateCanvases();
             CaptureAngle(cam, "04_Layout1_Stage2_SafetyViolation_Details.png",
                 new Vector3(2.38f, 2.34f, -6.02f), new Vector3(0.08f, 0.96f, 0f), 31f);
 
-            // 5. Stage 2 Fault C Can Overflow Collapsed
+            // 工况 C 满筒溢条
             ctrl.SetDetailsOpen(false);
             ctrl.StartFaultScenario(FaultScenarioType.CanOverflow, escalatedToRed: true);
             Canvas.ForceUpdateCanvases();
             CaptureAngle(cam, "05_Layout1_Stage2_FaultC_CanOverflow.png",
                 new Vector3(2.60f, 2.10f, -4.90f), new Vector3(0.68f, 0.94f, 0f), 31f);
 
-            // 6. Stage 3 Big-Font Quiz Strip + Auto-Expanded Explanation & Scorecard!
+            // 考核选项与自动展开的反馈
             ctrl.SwitchTrainingModule(TrainingModule.Assessment);
             ctrl.SubmitQuizChoice(1);
             Canvas.ForceUpdateCanvases();
             CaptureAngle(cam, "06_Layout1_Stage3_Quiz_Scorecard.png",
                 new Vector3(2.38f, 2.34f, -6.02f), new Vector3(0.08f, 0.96f, 0f), 31f);
 
-            // Clean up temporary HUD & restore clean resting scene state
+            // 清除临时界面并恢复场景
             if (hud != null) Object.DestroyImmediate(hud.gameObject);
             var es = Object.FindObjectOfType<UnityEngine.EventSystems.EventSystem>();
             if (es != null) Object.DestroyImmediate(es.gameObject);

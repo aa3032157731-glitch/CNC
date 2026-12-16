@@ -7,6 +7,7 @@ using UnityEngine;
 
 namespace CNC.EditorTools
 {
+    /// <summary>检查地面、碰撞体和工位定位，输出场景空间诊断报告。</summary>
     public static class DeepSceneForensicAudit
     {
         private const string OutPath = @"C:\Users\qqcom\.gemini\antigravity\brain\8cf605aa-ffcf-453b-9a7e-a7b8353edcb5\scratch\unity_forensic_probe.txt";
@@ -18,7 +19,7 @@ namespace CNC.EditorTools
             var sb = new StringBuilder();
             sb.AppendLine("=== UNITY DEEP FORENSIC SCENE PROBE ===");
 
-            // 1. Exact Floor World Bounds for Building & Building (1)
+            // 获取两车间地面的世界包围盒
             sb.AppendLine("\n--- 1. BUILDING FLOORS & ROOFS ---");
             foreach (var bname in new[] { "Building", "Building (1)" })
             {
@@ -36,7 +37,7 @@ namespace CNC.EditorTools
                 }
             }
 
-            // 2. ALL BoxColliders with negative lossyScale, negative size, or thin (< 0.05m world thickness)
+            // 检查盒碰撞体缩放方向
             sb.AppendLine("\n--- 2. PROBLEMATIC BOXCOLLIDERS ---");
             int badBc = 0;
             foreach (var bc in Object.FindObjectsOfType<BoxCollider>(true))
@@ -55,7 +56,7 @@ namespace CNC.EditorTools
             }
             sb.AppendLine($"  Total problematic BoxColliders: {badBc}");
 
-            // 3. Check ECM_FirstPerson & Camera Hierarchy
+            // 检查角色与相机层级
             sb.AppendLine("\n--- 3. ECM_FIRSTPERSON & CAMERA ---");
             var fps = GameObject.Find("ECM_FirstPerson");
             if (fps != null)
@@ -64,7 +65,7 @@ namespace CNC.EditorTools
                     sb.AppendLine($"  {GetPath(tr)}: pos={tr.position} localPos={tr.localPosition} rot={tr.eulerAngles} scale={tr.localScale}");
             }
 
-            // 4. Check ALL 9 Stations: actual target world bounds + camera LOS obstruction check!
+            // 核对九工位的实际目标点
             sb.AppendLine("\n--- 4. ALL 9 STATIONS BOUNDS & CAMERA LOS ---");
             var cat = AssetDatabase.LoadAssetAtPath<WorkshopCatalog>("Assets/_Project/Configs/WorkshopCatalog.asset");
             if (cat != null)
@@ -104,7 +105,7 @@ namespace CNC.EditorTools
                 }
             }
 
-            // 5. Check 末并 / 精梳 / 粗纱 / 细纱 / 络筒 & AGVs & Stray Below-Floor Objects
+            // 核查后续工序与车辆的位置
             sb.AppendLine("\n--- 5. FLOOR PADS (末并/精梳/粗纱/细纱/络筒) ---");
             foreach (var pname in new[] { "末并", "精梳", "粗纱", "细纱", "络筒", "抓棉机UI", "除杂、梳棉、卷棉UI" })
             {
@@ -139,7 +140,7 @@ namespace CNC.EditorTools
             }
             sb.AppendLine($"  Total active MeshRenderers completely below Y=0.8: {belowCnt}");
 
-            // 7. Check ALL hanging signs / world canvases / legacy scripts with OnCollision/Trigger
+            // 检查悬牌和世界空间画布
             sb.AppendLine("\n--- 7. LEGACY CONVEYOR / TRIGGER CUBES ---");
             foreach (var cname in new[] { "Cube", "Cube (1)", "Cube (2)", "BigJuan", "chun", "CNC", "货车" })
             {

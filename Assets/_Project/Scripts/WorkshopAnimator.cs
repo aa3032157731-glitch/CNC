@@ -3,10 +3,7 @@ using UnityEngine;
 
 namespace CNC.DigitalTwin
 {
-    /// <summary>
-    /// Animates workshop AGVs, inspection robotic arms, and floor holographic rings
-    /// synchronized with SimulationState speed and per-station running toggles.
-    /// </summary>
+    /// <summary>驱动车间环境中的巡航车辆、机械臂和地面指示环。产线交接另由物流组件处理。</summary>
     public class WorkshopAnimator : MonoBehaviour
     {
         [System.Serializable]
@@ -40,7 +37,7 @@ namespace CNC.DigitalTwin
             float speed = (sim != null && sim.isRunning) ? sim.simSpeed : 0f;
             bool warehouseRun = sim == null || sim.stationRunning[8];
 
-            // 1. AGV Smooth Patrol along AGV Corridor (Z ≈ 266 in Workshop 1)
+            // 沿车间通道巡航
             if (speed > 0f && warehouseRun)
                 _agvTime += Time.deltaTime * speed;
 
@@ -48,13 +45,13 @@ namespace CNC.DigitalTwin
             {
                 var item = agvItems[i];
                 if (item.agvTransform == null) continue;
-                // Smooth sinusoidal shuttle along Z/X corridor without colliding with neighbor AGVs
+                // 用相位差错开车辆的往复运动
                 float cycle = _agvTime * 0.35f + item.phaseOffset;
                 float offsetZ = Mathf.Sin(cycle) * item.patrolLength * 0.5f;
                 float dir = Mathf.Cos(cycle);
                 Vector3 pos = item.homePos + new Vector3(0f, 0f, offsetZ);
                 item.agvTransform.position = pos;
-                // Gentle orientation facing travel direction
+                // 沿移动方向平滑转向
                 if (Mathf.Abs(dir) > 0.05f)
                 {
                     Quaternion targetRot = item.homeRot * Quaternion.Euler(0f, dir > 0f ? 0f : 180f, 0f);
@@ -62,7 +59,7 @@ namespace CNC.DigitalTwin
                 }
             }
 
-            // 2. Inspection Robotic Arms pick-and-place sweep
+            // 模拟检测机械臂往复取放
             if (speed > 0f && warehouseRun)
                 _armTime += Time.deltaTime * speed;
 
@@ -73,7 +70,7 @@ namespace CNC.DigitalTwin
                 inspectionArms[i].localRotation = _armHomeRots[i] * Quaternion.Euler(0f, angle, 0f);
             }
 
-            // 3. Subtle rotation on holographic station floor pads
+            // 缓慢旋转工位标记，便于辨认
             for (int i = 0; i < floorRingPads.Count; i++)
             {
                 if (floorRingPads[i] != null)

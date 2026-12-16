@@ -1,3 +1,4 @@
+// 根据视线与法线夹角计算菲涅耳边缘，并用扫描波调整高亮透明度。
 Shader "CNC/URP/MachineHighlight"
 {
     Properties
@@ -72,7 +73,9 @@ Shader "CNC/URP/MachineHighlight"
                 UNITY_SETUP_INSTANCE_ID(IN);
                 float3 n = normalize(IN.normalWS);
                 float3 v = GetWorldSpaceNormalizeViewDir(IN.positionWS);
+                // 视线越接近表面切线，边缘越亮。增大 _RimPower 可缩窄亮边。
                 half fresnel = pow(saturate(1.0h - abs(dot(n, v))), _RimPower);
+                // 按世界高度生成条纹，_ScanDensity 控制疏密，_ScanSpeed 控制沿高度移动的速度。
                 half scan = 0.75h + 0.25h * sin(IN.positionWS.y * _ScanDensity - _Time.y * _ScanSpeed * 6.28318);
                 half alpha = saturate(_FillAlpha + fresnel * 0.85h) * scan;
                 return half4(_RimColor.rgb, alpha * _RimColor.a);

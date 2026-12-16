@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>按进库顺序放置棉卷并同步货位数量。</summary>
 public class juancun : MonoBehaviour
 {
     public GameObject obj;

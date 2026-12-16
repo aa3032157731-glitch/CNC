@@ -1,5 +1,6 @@
 using UnityEngine;
 
+/// <summary>在没有新版总览时显示抓棉机接近提示。</summary>
 public class Zhuamian_UI : MonoBehaviour
 {
     public GameObject obj;

@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>在物料离开触发区后补充下一卷。</summary>
 public class Juan_chuan : MonoBehaviour
 {
     public GameObject obj;

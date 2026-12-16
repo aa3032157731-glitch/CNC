@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CNC 棉纺智能工厂 · 架构、演示与验证</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f7;color:#193044;font:16px/1.83 "Microsoft YaHei","Noto Sans SC",sans-serif}a{color:#106980;text-decoration-thickness:1px;text-underline-offset:.22em}a:hover{color:#007568}header{position:sticky;top:0;background:#142f42;color:#fff;z-index:2}nav{max-width:1180px;padding:15px 30px;display:flex;align-items:center;gap:24px;margin:auto}nav b{margin-right:auto;letter-spacing:.06em;color:#a9eee2}nav a{color:white;text-decoration:none;font-weight:600}nav a:hover{color:#7de5d2}main{max-width:1180px;margin:28px auto}article{background:white;border:1px solid #dce5ec;border-radius:9px;padding:25px 44px 40px;margin:25px 0;scroll-margin-top:80px}h1,h2,h3{line-height:1.45;text-wrap:balance;color:#15374c}h1{font-size:29px}h2{font-size:23px;margin:42px 0 12px;padding:0 0 0 15px;border-left:5px solid #008777}h3{font-size:18px}strong{color:#056d64}p,li,td{overflow-wrap:anywhere}figure{margin:22px auto}img{width:100%;height:auto;display:block;border:1px solid #dce5ec;border-radius:5px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}figcaption{color:#486575;font-size:14px;margin-top:7px}code{padding:.12em .28em;background:#edf4f8;font:94% Consolas,monospace}table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.7}td,th{padding:11px 14px;border-bottom:1px solid #d7e3eb;text-align:left;vertical-align:top}th{background:#193b51;color:white}tbody tr:nth-child(even){background:#f5f8fa}td:first-child{min-width:8rem;color:#14405a;font-weight:600}#demo td:nth-child(2){width:35%}#tests table:last-of-type{font-variant-numeric:tabular-nums}.wide{overflow:auto;margin:16px 0}footer{text-align:center;padding:1em;color:#556b79}
+@media(max-width:750px){nav{gap:15px;padding:14px 8px;font-size:14px;justify-content:center}nav b{display:none}article{padding:15px 18px;margin:0 0 12px;border-radius:0}main{margin:0}h1{font-size:24px}h2{font-size:19px}.grid{grid-template-columns:1fr}table{min-width:620px}}
+@media print{body{background:#fff;color:#000;font-size:11pt}header,footer{display:none}main{margin:0}article{border:none;padding:0;break-before:page}article:first-child{break-before:auto}figure,tr,h1,h2,h3,img{break-inside:avoid}h1,h2,h3{break-after:avoid}a{color:#193044;text-decoration:none}th{color:#000;border-top:1px solid black}.wide{overflow:visible}td,th{font-size:10pt;padding:5pt}}
+</style></head><body><header><nav><b>CNC　/　棉纺智能工厂</b>
+<a href="#architecture">系统架构</a>
+<a href="#demo">五分钟演示</a>
+<a href="#tests">验证报告</a>
+</nav></header><main>
+<article id="architecture"><h1>CNC 棉纺智能工厂 · 数字孪生与虚拟仿真实训系统</h1>
+<p><strong>答辩入口</strong>　<a href="#demo">五分钟演示</a> · <a href="#tests">验证报告</a> · <a href="README.md">Markdown 源文</a> · <a href="../../Builds/Training/CNC-Windows-x64.zip">可拷贝的 Windows 包</a> · <a href="../../Builds/Training/Windows/CNC.exe">Windows 客户端</a></p>
+<p>在 Windows 电脑上解压完整的 <code>CNC-Windows-x64.zip</code> 后运行 <code>CNC.exe</code>。同目录下的 <code>CNC_Data</code>、<code>MonoBleedingEdge</code> 和运行库需要一同保留。首次演示从「进入产线监控」开始，进入「自动巡检」后再手动选择「03 梳棉」。</p>
+<h2>1　系统总体架构</h2>
+<figure><a href="figures/01-layers.svg"><img alt="系统总体四层架构图" src="figures/01-layers.svg"/></a></figure>
+<p>系统在 Unity 2022.3.62f3 的单个客户端中运行。四层按职责划分，共用原有场景、模型、材质与渲染管线。主场景以 <code>SimulationState</code> 持有本次运行的实训会话与交互模式，退出程序或重载主场景后进度清空。工艺、产量、质量和报警数据来自仿真。当前版本没有接入 PLC、数据库、服务器或数字人。</p>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>层次</th>
+<th>实现范围</th>
+<th>示例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>表现与交互</td>
+<td>工厂面板、单机界面、视角与部件拾取</td>
+<td>TrainingView、TrainingUIBuilder、DigitalTwinHUD、MachineInspectionController</td>
+</tr>
+<tr>
+<td>业务逻辑</td>
+<td>实训会话、结构访问、故障流程、评分、交互模式</td>
+<td>TrainingSessionController、FaultScenarioEngine、AssessmentEngine、InteractionModeController</td>
+</tr>
+<tr>
+<td>数字孪生仿真</td>
+<td>仿真时钟、设备运动、八段输送、故障表现和距离分级</td>
+<td>SimulationState、FullLineMaterialFlowManager、FactoryMachineUnitBase、TrainAR 组件</td>
+</tr>
+<tr>
+<td>数据与资源</td>
+<td>工艺目录、工位课程、学习记录、三维模型和材质</td>
+<td>WorkshopCatalog、MachineTrainingProfile、TrainingProgress、StationEncyclopediaCatalog</td>
+</tr>
+</tbody>
+</table></div>
+<h2>2　核心功能</h2>
+<figure><a href="figures/02-modules.svg"><img alt="核心功能模块结构图" src="figures/02-modules.svg"/></a></figure>
+<p>启动场景 <code>Play</code> 负责选择入口，<code>SampleScene</code> 承载九工段。主物流依次使用两段风管、三段条筒 AGV、一段粗细联吊轨、一段细络联输送带和一段跨车间 AGV。物流组件给出缓冲量，下游工位运行且缓冲低于 30% 时进入待料预警，恢复至 72% 后解除。下游停机也会退出待料状态。</p>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>操作</th>
+<th>交互模式</th>
+<th>学习记录</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>自由漫游、鸟瞰</td>
+<td>Factory</td>
+<td>保持原记录</td>
+</tr>
+<tr>
+<td>自动巡检</td>
+<td>Tour</td>
+<td>只切换镜头和观察工位</td>
+</tr>
+<tr>
+<td>棉旅追踪</td>
+<td>Journey</td>
+<td>只跟随批次</td>
+</tr>
+<tr>
+<td>手动选择工位、工艺实训入口</td>
+<td>Training</td>
+<td>打开该站记录，首次进入计入已学</td>
+</tr>
+</tbody>
+</table></div>
+<h2>3　单机实训 MVP</h2>
+<figure><a href="figures/03-mvp.svg"><img alt="MVP 教学模块架构图" src="figures/03-mvp.svg"/></a></figure>
+<p>原 <code>UnifiedSingleMachineHUD</code> 仍是场景中的 MonoBehaviour，保留相机、设备、字体、精灵和旧工具入口。它负责绑定当前主机，组装会话、视图、展示协调器与观察控制器。新模块沿用项目的 C# 命名空间，逻辑分层没有引入额外程序集。</p>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>修改目的</th>
+<th>代码入口</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>增加结构步骤、工况或题目</td>
+<td><a href="../../Assets/_Project/FactoryUpgrade/Runtime/FactoryMachineCurriculum.cs">课程结构</a> 与各工位的 Profile，例如 <a href="../../Assets/_Project/FactoryUpgrade/Runtime/ST03_CardingUnitAdapter.cs">ST-03</a></td>
+</tr>
+<tr>
+<td>修改进度、去重与重练</td>
+<td><a href="../../Assets/_Project/Training/Session/TrainingSessionController.cs">会话</a>、<a href="../../Assets/_Project/Training/Structure/StructureLearningService.cs">结构学习</a>、<a href="../../Assets/_Project/Core/State/TrainingProgress.cs">单站进度</a></td>
+</tr>
+<tr>
+<td>修改故障处置或权重</td>
+<td><a href="../../Assets/_Project/Training/Faults/FaultScenarioEngine.cs">排障状态机</a>、<a href="../../Assets/_Project/Training/Assessment/AssessmentEngine.cs">评分引擎</a></td>
+</tr>
+<tr>
+<td>调整按钮、视图与业务的配合</td>
+<td><a href="../../Assets/_Project/Scripts/UnifiedSingleMachineHUD.cs">场景入口</a>、<a href="../../Assets/_Project/Presentation/Presenters/TrainingPresenter.cs">Presenter</a>、<a href="../../Assets/_Project/Core/Interfaces/ITrainingView.cs">视图契约</a>、<a href="../../Assets/_Project/Presentation/Views/TrainingView.cs">界面刷新</a>、<a href="../../Assets/_Project/Presentation/Components/TrainingUIBuilder.cs">布局</a></td>
+</tr>
+<tr>
+<td>调整镜头和拾取</td>
+<td><a href="../../Assets/_Project/Application/Interaction/InteractionModeController.cs">交互模式</a>、<a href="../../Assets/_Project/Application/Interaction/MachineInspectionController.cs">单机观察</a>、<a href="../../Assets/_Project/Scripts/CameraRigManager.cs">车间相机</a></td>
+</tr>
+<tr>
+<td>调整工厂指令和统计</td>
+<td><a href="../../Assets/_Project/Scripts/SimulationState.cs">全厂状态</a>、<a href="../../Assets/_Project/Core/Events/TrainingChanged.cs">进度事件</a>、<a href="../../Assets/_Project/FactoryUpgrade/Runtime/FullLineMaterialFlowManager.cs">物流调度</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2>4　统一设备接口</h2>
+<figure><a href="figures/04-machines.svg"><img alt="设备统一接口类图" src="figures/04-machines.svg"/></a></figure>
+<p>八种设备沿用通用运动基类，ST-03 通过适配器复用原有梳棉机动画、物流与样式组件。Presenter 通过 <code>IFactoryMachineUnit</code> 取得课程、切换视图、设置高亮和故障表现。设备向物流系统提供相对产出，物流组件把供料比例传回下游。近景、简化和远景三个显示等级按距离选择，进入详细教学时目标设备切回完整显示。</p>
+<p>实训临时接管当前主机的展示，其他主机继续遵循工厂调度。返回工厂、切换工位或确认重练时，先清理旧工况和高亮，再通过 <code>ApplyFactoryState</code> 读取最新全厂启停、局部启停、待料标记与倍速。是否运行取全厂与本工位启停的逻辑与。</p>
+<h2>5　教学状态与达标</h2>
+<figure><a href="figures/05-states.svg"><img alt="教学实训状态转换图" src="figures/05-states.svg"/></a></figure>
+<p>推荐顺序是结构认知、故障排查、知识考核，学员也可以直接切换阶段。结构按访问过的步骤去重，排障按完成过的工况去重，答题只采纳每道题最近一次选择。切回排障会重新演示该工况，已完成记录及违规次数保留。点击同一零件时，状态机会结合当前步骤区分主操作和辅助操作。</p>
+<p><strong>总分</strong> = round(25 × 已学结构数 / 结构总数) + round(45 × 已完成工况数 / 工况总数) + round(30 × 答对题数 / 题目总数)。各项单独舍入，中点取偶，空项计零。</p>
+<p><strong>当前通过</strong>要求总分至少 80 分且本轮零违规。实际九站课程各含 6 项结构、3 个工况和 5 道题。完成全部结构和排障得到 70 分，再答对两题得到 82 分。将其中一道改错会降到 76 分并撤销通过。违规独立于分数，即使 100 分也可以转为未达标。</p>
+<p>「重新实训」在考核详情内。取消时保留原记录，确认后只移除当前工位，返回工厂总览，再次进入从第一项结构开始。「下一工位」是自由导航，不能据此判断当前工位是否通过。</p>
+<h2>6　提交答案的调用时序</h2>
+<figure><a href="figures/06-sequence.svg"><img alt="教学交互时序图" src="figures/06-sequence.svg"/></a></figure>
+<p>会话更新记录后调用评分引擎，先写入成绩快照，再发布 <code>TrainingChanged</code>。原场景中保留的已学和通过数组用于兼容旧界面。只有这两个标记变化时，总览才刷新统计，通过状态变化才产生达标或撤销日志。成绩面板展开、收起和重复查看只读取现有结果。</p>
+<p>本轮保持渐进迁移。场景生命周期和旧工具仍通过原有入口及部分单例接入，设备课程仍由各设备提供。新的业务代码、界面和测试放在独立目录，未批量搬迁已有 Unity 资源。</p>
+
+</article>
+<article id="demo"><h1>五分钟答辩演示 · ST-03 高产梳棉机</h1>
+<p><strong>演示问题</strong>　系统怎样区分“看过设备”和“完成了合规的实训”？</p>
+<p>演示前启动 <a href="../../Builds/Training/Windows/CNC.exe">Windows 客户端</a>。需保留程序同目录下的运行库和数据文件夹。建议投影使用 1920 × 1080，选择「进入产线监控」。全新会话的「生产概览」应显示「已学 0/9 · 当前通过 0/9」。以下按钮顺序仅用于本项目虚拟课程演示。</p>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>时间</th>
+<th>屏幕操作</th>
+<th>讲解词</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0:00 – 0:30</td>
+<td>在总览指向底部九个工段和左侧生产概览，切换一次鸟瞰。</td>
+<td>这套系统把九个工段和八段物流放在同一座虚拟工厂里。设备通过统一接口报告运行状态和供料情况。左侧另外记录两个学习指标，分别表示进入过多少工位、目前有多少工位达标。</td>
+</tr>
+<tr>
+<td>0:30 – 1:00</td>
+<td>点「自动巡检」，观察镜头经过几个工位。指向左上角的两个零。</td>
+<td>巡检只控制镜头。即使画面已经对准某台设备，系统也不会据此判定我学过它。现在我手动选择梳棉机，演示一次完整训练。</td>
+</tr>
+<tr>
+<td>1:00 – 1:35</td>
+<td>点底部「03 梳棉」，展开「查看详情 +」。从喂棉箱切到主锡林、回转盖板，拖动观察剖面。</td>
+<td>原棉经过喂入、除杂和分梳后形成棉网。当前课程用六个观察点串起这条路径。零件高亮和说明同步更新，多次查看同一结构只计一次。</td>
+</tr>
+<tr>
+<td>1:35 – 2:05</td>
+<td>点顶部「2 排障」。在 A 工况先点「清理堵花」，停留展示违规横幅。切到「3 考核」，展开「剖析 / 成绩 +」。</td>
+<td>我故意跳过了课程要求的前置步骤。系统记录一次违规，排障没有完成。这里有两个达标条件，总分至少 80 分，并且本轮零违规。即使后面补足分数，违规也会影响本轮结果。</td>
+</tr>
+<tr>
+<td>2:05 – 2:30</td>
+<td>点「重新实训」，先读确认框，再点「确认重练」。返回总览后回到 0/9，再点「03 梳棉」。</td>
+<td>确认后只删除梳棉工位的本轮记录，保留其他工位和全厂的启停、倍速。现在回到结构认知，顶部恢复零违章。</td>
+</tr>
+<tr>
+<td>2:30 – 3:05</td>
+<td>从第一项开始点五次「下一工段 →」，逐一确认喂棉箱、刺辊除杂、主锡林、回转盖板、喇叭口压辊、圈条灯塔。进入排障。</td>
+<td>这一轮我访问全部六项结构，得到结构认知的 25 分。接下来对比三种不同的故障处置路径。</td>
+</tr>
+<tr>
+<td>3:05 – 3:55</td>
+<td>依次完成下表 A、B、C。每次先确认完成反馈，再进入下一工况。</td>
+<td>A 需要先完成停机步骤，B 要先确认异常，C 在黄灯阶段允许预防处置。界面把操作交给状态机，状态机根据课程判断当前步骤是否允许，并控制画面反馈。三个工况都完成后，结构和排障合计 70 分。</td>
+</tr>
+<tr>
+<td>3:55 – 4:40</td>
+<td>点「进入考核 →」。前两题先选 B、A，看总分 82。在第二题改选 B，看总分退到 76，再改回 A。后三题依次选 B、B、B。末题停住。</td>
+<td>每题 6 分。第二题改错以后，通过标记立即撤销，改回后恢复。这里的 25、45、30 分分别对应结构、排障、知识，总分 100，本轮零违规。开关成绩面板不会额外增加通过次数。</td>
+</tr>
+<tr>
+<td>4:40 – 5:00</td>
+<td>点右上角「← 返回厂房」，指向「已学 1/9 · 当前通过 1/9」及达标日志。</td>
+<td>现在总览显示一个工位已学且达标。巡检、练习、反馈、重练、复核都能在同一场景内完成。后续增加课程时，可以沿用这套评分规则和设备接口。</td>
+</tr>
+</tbody>
+</table></div>
+<h2>排障按钮速查</h2>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>当前虚拟工况</th>
+<th>操作顺序</th>
+<th>结束后</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A 堵花清花 · 红灯</td>
+<td>停机断电 → 清理堵花 → 慢速生头 → 恢复开机</td>
+<td>下工况 B →</td>
+</tr>
+<tr>
+<td>B 棉结校距 · 红灯</td>
+<td>巡检棉网 → 停机上锁 → 塞尺校距 → 恢复开机</td>
+<td>下工况 C →</td>
+</tr>
+<tr>
+<td>C 满筒溢条 · 黄灯</td>
+<td>换空条筒</td>
+<td>进入考核 →</td>
+</tr>
+</tbody>
+</table></div>
+<h2>现场提示</h2>
+<ul>
+<li>从顶部点击「1 结构」「2 排障」「3 考核」切换阶段。键盘的数字 1、2、3 控制剖视、实体和爆炸视图。</li>
+<li>如果工况 C 已切成红灯，打开「工况 / 详情 +」选择黄灯预警态，再演示预防处置。「重置工况」仅重新演示该工况，保留违规记录。</li>
+<li>点击末题的「下一工位」会进入 ST-04，已学数随之增加。要展示 1/9，请直接点「返回厂房」。</li>
+<li>退出程序或重新加载主场景会清空本轮内存记录。答辩中的分数只代表课程内的模拟表现，未对接真实 PLC 或岗位认证系统。</li>
+</ul>
+<h2>备用画面</h2>
+<p><a href="evidence/st03_structure.png">结构认知</a> · <a href="evidence/st03_violation.png">违规提示</a> · <a href="evidence/st03_retry.png">重练确认</a> · <a href="evidence/st03_score_1920x1080.png">满分成绩</a> · <a href="evidence/training_summary.png">总览摘要</a></p>
+<p>回归截图中的总览显示已学 2/9、当前通过 1/9。测试先进入 ST-01，随后重练 ST-03，用来核实另一工位的记录仍然存在。现场脚本从空进度开始，仅进入 ST-03。</p>
+
+<div class="grid">
+<figure><a href="evidence/st03_structure.png"><img loading="lazy" alt="01　梳棉机结构认知" src="evidence/st03_structure.png"></a><figcaption>01　梳棉机结构认知</figcaption></figure>
+<figure><a href="evidence/st03_violation.png"><img loading="lazy" alt="02　越序操作后的违规反馈" src="evidence/st03_violation.png"></a><figcaption>02　越序操作后的违规反馈</figcaption></figure>
+<figure><a href="evidence/st03_retry.png"><img loading="lazy" alt="03　确认重练当前工位" src="evidence/st03_retry.png"></a><figcaption>03　确认重练当前工位</figcaption></figure>
+<figure><a href="evidence/st03_score_1920x1080.png"><img loading="lazy" alt="04　综合评分与达标判定" src="evidence/st03_score_1920x1080.png"></a><figcaption>04　综合评分与达标判定</figcaption></figure>
+</div>
+</article>
+<article id="tests"><h1>重构与验证报告</h1>
+<p><strong>2026 年 12 月 13 日　·　Unity 2022.3.62f3　·　Windows x64</strong></p>
+<p>正式版构建成功，BuildReport 记录 0 个错误和 0 个警告。两个启用场景均未检出缺失脚本，教学入口与物流系统引用的九台主机逐项一致。13 项内存规则检查及 145 项播放器断言通过。最终源码复测的三视角平均帧率为 208.3 FPS，基线为 202.0 FPS，变化 +3.12%。</p>
+<p><a href="evidence/build.txt">构建摘要</a> · <a href="evidence/play-checks.txt">播放器记录</a> · <a href="evidence/performance.csv">逐次性能数据</a> · <a href="evidence/source-audit.csv">源码审查表</a> · <a href="../../Builds/Training/SHA256.txt">发布包校验值</a></p>
+<h2>变更对照</h2>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>方面</th>
+<th>重构前</th>
+<th>本次交付</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>单机入口</td>
+<td>2,349 行，混合布局、教学规则、镜头与评分</td>
+<td>316 行，负责装配、设备注册、生命周期和旧调用转发。布局和渲染分别由 TrainingUIBuilder 与 TrainingView 承担</td>
+</tr>
+<tr>
+<td>教学流程</td>
+<td>界面保存工位记录并推进步骤</td>
+<td>会话独立保存每站进度，故障引擎处理标准顺序、先巡检及预防处置</td>
+</tr>
+<tr>
+<td>评分</td>
+<td>通过标记与界面刷新相关</td>
+<td>每次记录变化时重算，改答和违规可撤销通过，重复查看不写日志</td>
+</tr>
+<tr>
+<td>镜头与教学</td>
+<td>观察工位可能同时选中工位</td>
+<td>巡检和批次追踪只观察，手动选择或工艺实训入口才建立记录</td>
+</tr>
+<tr>
+<td>退出单机</td>
+<td>在界面内改回默认运行值</td>
+<td>与日常调度共用 ApplyFactoryState，读取最新全厂、工位开关和倍速</td>
+</tr>
+<tr>
+<td>重练与反馈</td>
+<td>缺少单站重练与总览进度摘要</td>
+<td>确认后只清当前站，总览同步已学数与当前通过数</td>
+</tr>
+<tr>
+<td>工程兼容</td>
+<td>原场景、Prefab、设备及编辑器入口</td>
+<td>保持原资源路径、原脚本 GUID 和场景引用，新模块单独添加。原 Windows 构建保留</td>
+</tr>
+</tbody>
+</table></div>
+<h2>验证记录</h2>
+<p>在独立工程副本内进行编译和构建，核对了最终副本和工作区的 118 个自研源码文件。两个场景文件与开始重构时的工作区副本逐字节一致。正式打包前移除了用于自动启动的临时测试脚本，正式程序集也检查过，未包含 CheckCnc 或 TrainingPlayChecks。</p>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>操作与验收结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>评分边界</td>
+<td>使用三题的内存测试课程，70 分未通过、80 分且无违规通过、80 分且有违规撤销。实际 ST-03 五题课程再验证 82 → 76 → 82</td>
+</tr>
+<tr>
+<td>九站实训</td>
+<td>每站对应 6 个结构、3 个故障工况、5 道题。逐站完成全部内容并验证满分。27 个工况均检查了由指定零件标识解析辅助操作的结果</td>
+</tr>
+<tr>
+<td>撤销与日志</td>
+<td>ST-03 满分后再违规，分数仍为 100，当前通过撤销。重开成绩面板未增加日志。最终刻意保留一个违规站，总计已学 9/9、当前通过 8/9</td>
+</tr>
+<tr>
+<td>重练</td>
+<td>取消保留本轮记录。确认后清空 ST-03，保留 ST-01，返回总览。再次进入从结构页开始，答题、排障、违规记录清零</td>
+</tr>
+<tr>
+<td>交互</td>
+<td>自由漫游、鸟瞰、追踪均未写进度。巡检测试仅把每站停留缩短为 0.15 秒，依靠实际飞行和自动换站经过九站并回到首站。另测巡检时手动进入实训</td>
+</tr>
+<tr>
+<td>运行控制</td>
+<td>细纱主机与扩展机段全厂暂停、2 倍速恢复、局部停机与重启通过。单机退出时全厂暂停仍生效。重练后原局部停机与 2 倍速保留</td>
+</tr>
+<tr>
+<td>物流</td>
+<td>在八个实际输送组件中注入 8%、50%、100% 三档缓冲量，分别验证下游供料和待料标记。低料触发，中间值保持，高料解除，共 24 项。未计量整条生产线的实际物料守恒</td>
+</tr>
+<tr>
+<td>视图与行走</td>
+<td>实训暂停、爆炸视图、批次跟随、近中远距离分级、两条通道在两种速度下的双向通行均通过</td>
+</tr>
+<tr>
+<td>界面</td>
+<td>四种渲染尺寸下检查重练按钮边界、下一工位文字行数和截断情况。另检查初始摘要、通过和撤销后的摘要，留存截图</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>四种分辨率的成绩面板</strong>　<a href="evidence/st03_score_1366x768.png">1366 × 768</a> · <a href="evidence/st03_score_1920x1080.png">1920 × 1080</a> · <a href="evidence/st03_score_2560x1440.png">2560 × 1440</a> · <a href="evidence/st03_score_2560x1080.png">2560 × 1080</a></p>
+<p><strong>验证边界</strong>　播放器回归在专用 Windows 测试包上调用按钮事件、设备接口及部件标识解析，未逐一用实体鼠标点击所有模型表面。分辨率测试使用相机渲染目标与画布缩放，未覆盖所有显示器 DPI 和投影仪。正式发布目录的 CNC.exe 另做了 15 秒启动检查，程序集、图形和输入模块加载成功，日志未见脚本异常。隐藏窗口由测试进程结束，未验证正式包的手动退出流程。</p>
+<h2>帧率对比</h2>
+<p>同一台电脑的 NVIDIA GeForce RTX 3050 Laptop GPU，Direct3D 11，画质索引 5，关闭垂直同步，取消目标帧率限制。使用 Windows 独立测试播放器，窗口 960 × 540，实际相机目标 1920 × 1080，4 倍多重采样，视场角 55°。每个视角预热 75 帧，连续采样 300 次，每次显式调用相机渲染并等待一帧。</p>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>视角</th>
+<th>相机位置</th>
+<th>注视点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>仓储通道</td>
+<td>(57, 5.94, 289.6)</td>
+<td>(58.1, 9.2, 318)</td>
+</tr>
+<tr>
+<td>细纱全景</td>
+<td>(4.2, 5.95, 144)</td>
+<td>(−16.2, 7.2, 129)</td>
+</tr>
+<tr>
+<td>机组近景</td>
+<td>(−3, 5.91, 108)</td>
+<td>(−16.2, 5.94, 102.8)</td>
+</tr>
+</tbody>
+</table></div>
+<p>每轮新旧版各启动三次，第二轮反转运行顺序。首轮完成后还调整了共用部件识别、鼠标按下位置判定、注释和测试覆盖，因此以最终源码复测作为验收依据。下表按视角取三次 FPS 的算术平均，再对三视角等权平均。P95 为每次采样的第 95 百分位耗时的均值，变化率用未取整数据计算。</p>
+<h3>首轮 · 界面调整后</h3>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>固定视角</th>
+<th style="text-align:right">基线 FPS</th>
+<th style="text-align:right">重构 FPS</th>
+<th style="text-align:right">平均帧率变化</th>
+<th style="text-align:right">基线 P95 毫秒</th>
+<th style="text-align:right">重构 P95 毫秒</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>仓储通道</td>
+<td style="text-align:right">176.0</td>
+<td style="text-align:right">171.4</td>
+<td style="text-align:right">-2.61%</td>
+<td style="text-align:right">8.45</td>
+<td style="text-align:right">8.82</td>
+</tr>
+<tr>
+<td>细纱全景</td>
+<td style="text-align:right">202.8</td>
+<td style="text-align:right">214.8</td>
+<td style="text-align:right">+5.92%</td>
+<td style="text-align:right">9.22</td>
+<td style="text-align:right">7.58</td>
+</tr>
+<tr>
+<td>机组近景</td>
+<td style="text-align:right">254.7</td>
+<td style="text-align:right">257.0</td>
+<td style="text-align:right">+0.88%</td>
+<td style="text-align:right">8.12</td>
+<td style="text-align:right">9.11</td>
+</tr>
+<tr>
+<td>等权平均</td>
+<td style="text-align:right">211.2</td>
+<td style="text-align:right">214.4</td>
+<td style="text-align:right">+1.52%</td>
+<td style="text-align:right">8.60</td>
+<td style="text-align:right">8.51</td>
+</tr>
+</tbody>
+</table></div>
+<h3>复测 · 最终源码</h3>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>固定视角</th>
+<th style="text-align:right">基线 FPS</th>
+<th style="text-align:right">重构 FPS</th>
+<th style="text-align:right">平均帧率变化</th>
+<th style="text-align:right">基线 P95 毫秒</th>
+<th style="text-align:right">重构 P95 毫秒</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>仓储通道</td>
+<td style="text-align:right">167.2</td>
+<td style="text-align:right">170.6</td>
+<td style="text-align:right">+2.03%</td>
+<td style="text-align:right">9.89</td>
+<td style="text-align:right">9.39</td>
+</tr>
+<tr>
+<td>细纱全景</td>
+<td style="text-align:right">194.7</td>
+<td style="text-align:right">200.0</td>
+<td style="text-align:right">+2.72%</td>
+<td style="text-align:right">10.05</td>
+<td style="text-align:right">9.14</td>
+</tr>
+<tr>
+<td>机组近景</td>
+<td style="text-align:right">244.2</td>
+<td style="text-align:right">254.4</td>
+<td style="text-align:right">+4.19%</td>
+<td style="text-align:right">10.62</td>
+<td style="text-align:right">10.28</td>
+</tr>
+<tr>
+<td>等权平均</td>
+<td style="text-align:right">202.0</td>
+<td style="text-align:right">208.3</td>
+<td style="text-align:right">+3.12%</td>
+<td style="text-align:right">10.19</td>
+<td style="text-align:right">9.61</td>
+</tr>
+</tbody>
+</table></div>
+<p>两轮平均帧率均满足下降不超过 5% 的目标。不同轮次的基线也有波动，结果适用于本机的固定视角工作负载，不能直接外推为其他电脑的全屏帧率或显著加速。单独的功能回归日志中也有一轮预热与测量，未并入配对对比。</p>
+<h2>注释与阶段快照</h2>
+<p>对原有 96 个 C#、6 个 Shader 先做纯注释处理，翻译时逐文件比对去除注释后的代码，再独立编译。最终 112 个 C#、6 个 Shader 均能按 UTF-8 解码，具有中文注释。检查范围是 Assets 下的 _Project、C、Scenes 和 Scripts，自研代码以外的插件、包、TextMesh Pro 源码以及自动生成文件不参与改写。版权、Unity API、标识符及缩写保持原样。</p>
+<p>与纯注释阶段相比，原有文件中 94 个仅涉及注释，另 8 个有代码调整。它们是 UnifiedSingleMachineHUD、SimulationState、CameraRigManager、DigitalTwinHUD、FullLineMaterialFlowManager、MachineProximityLOD、BatchJourneyController 和 SceneBenchmarkAndCapture。最后一项将编辑器验证用的物理模拟开关改用 simulationMode，并在验证后恢复原设置。新增的 16 个 C# 文件独立列在审查表中。</p>
+<p><a href="../../Builds/Training/Checkpoints/%E8%AF%B4%E6%98%8E.txt">六个阶段的源码快照</a> 包含自研代码与相应 .meta，复用当前 Unity 工程的场景、模型和包。快照用于在独立工程副本内回看各阶段，运行答辩请使用最终 Windows 包。</p>
+<h2>复核入口</h2>
+<ol>
+<li>Unity 菜单「CNC → 验证 → 实训规则」运行 <a href="../../Assets/_Project/Tests/Editor/TrainingRuleTests.cs">规则测试</a>，无需打开主场景。</li>
+<li>从「进入产线监控」进入全新主场景，运行「CNC → 验证 → 实训回归（全新运行场景）」执行 <a href="../../Assets/_Project/Tests/TrainingPlayChecks.cs">场景回归</a>。此操作会改变测试会话的进度及工厂状态。编辑器菜单检查当前游戏窗口大小，专用测试包另提供多尺寸截图回调和通行、性能检查。</li>
+<li><a href="../../Assets/_Project/Tests/Editor/TrainingBuild.cs">正式构建入口</a> 只允许批处理调用，在独立项目副本中依次检查规则、场景、主机绑定并生成 Windows x64 程序。方法名为 <code>CNC.DigitalTwin.Tests.TrainingBuild.VerifyAndBuild</code>，输出到该副本的 <code>Builds/Training/Windows/CNC.exe</code>。</li>
+</ol>
+
+</article>
+</main><footer>Unity 2022.3.62f3　 ·　 Windows x64　 ·　2026 年 12 月</footer></body></html>

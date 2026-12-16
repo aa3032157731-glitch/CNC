@@ -1,3 +1,4 @@
+// 按仿真时间滚动输送带纹理。未注入仿真时钟时使用引擎时间预览。
 Shader "CNC/URP/ConveyorBelt"
 {
     Properties
@@ -98,12 +99,14 @@ Shader "CNC/URP/ConveyorBelt"
                 UNITY_SETUP_INSTANCE_ID(IN);
 
                 float t = (_CNC_SimTime > 0.0001) ? _CNC_SimTime : _Time.y;
+                // _ScrollDir 指定 UV 偏移方向，_ScrollSpeed 控制每秒偏移量。颜色和法线贴图共用同一坐标，以免凹凸纹理错位。
                 float2 scrollUV = IN.uv + _ScrollDir.xy * (_ScrollSpeed * _IsRunning * t);
 
                 half4 albedoAlpha = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, scrollUV) * _BaseColor;
                 half3 normalTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, scrollUV), _BumpScale);
 
                 float3 bitangent = IN.tangentWS.w * cross(IN.normalWS, IN.tangentWS.xyz);
+                // 将贴图法线从切线空间变换到世界空间，交给 URP 计算灯光和阴影。
                 float3x3 tbn = float3x3(IN.tangentWS.xyz, bitangent, IN.normalWS);
                 float3 normalWS = NormalizeNormalPerPixel(mul(normalTS, tbn));
 

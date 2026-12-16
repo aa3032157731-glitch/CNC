@@ -1,0 +1,20 @@
+Unity 2022.3.62f3 · StandaloneWindows64
+PASS 结构去重
+PASS 已停机，缺步骤只提示
+PASS 普通工况及重复操作
+PASS 先巡检工况
+PASS 黄灯预防处置
+PASS 红灯处置与同工况去重
+PASS 临界分数
+PASS 重复浏览不通知
+PASS 改答撤销
+PASS 违规撤销
+PASS 换站保留
+PASS 重练隔离
+PASS 新一轮记录
+CNC 实训规则验证全部通过
+CNC 场景检查 Assets/Scenes/Play.unity 缺失脚本 0
+CNC 场景检查 Assets/Scenes/SampleScene.unity 缺失脚本 0
+CNC 九个教学工位与物流主机引用一致
+CNC 构建结果 Succeeded，错误 0，警告 0
+Exiting without the bug reporter. Application will terminate with return code 0

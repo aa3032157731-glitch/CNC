@@ -4,11 +4,11 @@ using UIImage = UnityEngine.UI.Image;
 
 namespace CNC.DigitalTwin
 {
-    /// <summary>
-    /// Floating 3D billboard station nameplate with distance-adaptive scaling and live status dot.
-    /// </summary>
+    /// <summary>工位空间铭牌。根据相机距离调节朝向、缩放与透明度。</summary>
     public class WorldStationMarker : MonoBehaviour
     {
+        public static bool GlobalSuppress = false;
+
         public int stationIndex;
         public TextMeshProUGUI codeText;
         public TextMeshProUGUI nameText;
@@ -16,6 +16,8 @@ namespace CNC.DigitalTwin
         public CanvasGroup canvasGroup;
 
         private Camera _cam;
+        private float _nextSample;
+        private bool _obscured;
         private Vector3 _baseScale = Vector3.one * 0.042f;
 
         private void Start()
@@ -27,9 +29,9 @@ namespace CNC.DigitalTwin
         private void LateUpdate()
         {
             var sim = SimulationState.Instance;
-            if (canvasGroup != null && sim != null)
+            if (canvasGroup != null)
             {
-                bool visible = sim.showWorldMarkers;
+                bool visible = !GlobalSuppress && (sim == null || sim.showWorldMarkers);
                 canvasGroup.alpha = visible ? 1f : 0f;
                 if (!visible) return;
             }
@@ -37,18 +39,26 @@ namespace CNC.DigitalTwin
             if (_cam == null) _cam = Camera.main ?? (CameraRigManager.Instance != null ? CameraRigManager.Instance.mainCamera : null);
             if (_cam == null) return;
 
-            // Billboard facing camera
+            // 朝向当前相机
             transform.rotation = Quaternion.LookRotation(transform.position - _cam.transform.position, Vector3.up);
 
-            // Distance-compensated readable scale
+            // 补偿透视带来的文字缩小
             float dist = Vector3.Distance(_cam.transform.position, transform.position);
-            float factor = Mathf.Clamp(dist / 62f, 0.48f, 1.85f);
+            if (Time.unscaledTime >= _nextSample)
+            {
+                _nextSample = Time.unscaledTime + .18f;
+                var view = _cam.WorldToViewportPoint(transform.position);
+                _obscured = view.z <= 0 || view.x < 0 || view.x > 1 || view.y < .07f || view.y > .93f ||
+                    Physics.Linecast(_cam.transform.position, transform.position, 1, QueryTriggerInteraction.Ignore);
+            }
+            if (_obscured && canvasGroup) { canvasGroup.alpha = 0; return; }
+            float factor = Mathf.Clamp(dist / 55f, 0.36f, 1.65f);
             transform.localScale = _baseScale * factor;
 
-            // Fade smoothly if very close (< 10m overhead) or extremely far (> 220m)
+            // 过近或过远时平滑淡出
             if (canvasGroup != null)
             {
-                float farAlpha = Mathf.Clamp01(1f - (dist - 210f) / 100f);
+                float farAlpha = Mathf.Clamp01(1f - (dist - 155f) / 50f);
                 float nearAlpha = Mathf.Clamp01((dist - 7f) / 7f);
                 canvasGroup.alpha = farAlpha * nearAlpha;
             }
@@ -58,8 +68,8 @@ namespace CNC.DigitalTwin
                 bool run = sim.isRunning && sim.stationRunning[stationIndex];
                 bool sel = sim.selectedStationIndex == stationIndex;
                 statusDot.color = sel
-                    ? new Color(0f, 0.92f, 1f)
-                    : (run ? new Color(0.16f, 0.92f, 0.48f) : new Color(0.98f, 0.68f, 0.14f));
+                    ? IndustrialUITheme.Accent
+                    : (run ? IndustrialUITheme.Normal : IndustrialUITheme.Warning);
             }
         }
     }

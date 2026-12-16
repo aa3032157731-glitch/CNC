@@ -1,3 +1,4 @@
+// 沿材质指定方向移动发光纹理，以流动亮带表现输送方向。
 Shader "CNC/URP/EmissiveFlow"
 {
     Properties
@@ -85,8 +86,10 @@ Shader "CNC/URP/EmissiveFlow"
             {
                 UNITY_SETUP_INSTANCE_ID(IN);
                 float t = (_CNC_SimTime > 0.0001) ? _CNC_SimTime : _Time.y;
+                // 沿 _FlowDir 反向移动采样点，使亮带看起来沿输送方向前进。_FlowSpeed 控制移动速度。
                 float2 uv = IN.uv - _FlowDir.xy * (_FlowSpeed * t);
                 half mask = SAMPLE_TEXTURE2D(_FlowMask, sampler_FlowMask, uv).a;
+                // 遮罩的透明通道限定发光区域，_PulseSpeed 只影响明暗起伏频率。
                 half pulse = 0.78h + 0.22h * sin(t * _PulseSpeed);
 
                 InputData inputData = (InputData)0;

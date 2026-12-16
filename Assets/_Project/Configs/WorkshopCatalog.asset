@@ -64,12 +64,12 @@ MonoBehaviour:
     inputMaterialPath: Assets/_Project/UI/Sprites/Teaching/mat_00_bale.png
     outputMaterialSprite: {fileID: 21300000, guid: 1bb756e370053b847bd49963d0eb0875, type: 3}
     outputMaterialPath: Assets/_Project/UI/Sprites/Teaching/mat_01_flocks.png
-    worldPosition: {x: 172.6, y: 6, z: 118}
-    focusCameraPos: {x: 204, y: 15, z: 146}
-    focusLookAtPos: {x: 168, y: 5.5, z: 114}
+    worldPosition: {x: 176.8, y: 5.5, z: 116}
+    focusCameraPos: {x: 203, y: 12, z: 122}
+    focusLookAtPos: {x: 176.8, y: 5.4, z: 114.5}
     sceneTargetNames:
-    - "\u6293\u68C9\u673A 2"
-    - "\u6293\u68C9\u673A"
+    - ST01_BaleOpener_Hero
+    - ST01_BaleOpener_Unit2
     nominalRpm: 960
     nominalTempC: 41.2
     nominalPowerKw: 14.7
@@ -122,21 +122,21 @@ MonoBehaviour:
     inputMaterialPath: Assets/_Project/UI/Sprites/Teaching/mat_01_flocks.png
     outputMaterialSprite: {fileID: 21300000, guid: a2b216d0c2079674a87d83b7704a0edd, type: 3}
     outputMaterialPath: Assets/_Project/UI/Sprites/Teaching/mat_02_clean.png
-    worldPosition: {x: 137.5, y: 7.2, z: 30.5}
-    focusCameraPos: {x: 165, y: 15, z: 54}
-    focusLookAtPos: {x: 132, y: 6.2, z: 25}
+    worldPosition: {x: 144.5, y: 6.2, z: 23.7}
+    focusCameraPos: {x: 138.8, y: 8.6, z: 38.4}
+    focusLookAtPos: {x: 144.5, y: 5.6, z: 23.7}
     sceneTargetNames:
-    - "\u9664\u6742\u673A (1)"
-    - "\u9664\u6742\u673A (2)"
+    - ST02_Cleaner_Hero
+    - ST02_Cleaner_Unit2
     nominalRpm: 780
     nominalTempC: 39.8
     nominalPowerKw: 11.5
     nominalLoadPct: 79
   - index: 2
     code: ST-03
-    name: "\u6E05\u68B3\u8054 / \u68B3\u5377\u4E00\u4F53\u673A"
-    shortName: "\u68B3\u68C9\u6210\u6761"
-    englishName: CARDING & LAP SYSTEM
+    name: "\u9AD8\u4EA7\u68B3\u68C9\u673A\uFF08\u6E05\u68B3\u8054\u6838\u5FC3\u5355\u673A\uFF09"
+    shortName: "\u9AD8\u4EA7\u68B3\u68C9\u673A"
+    englishName: HIGH-PRODUCTION CARDING MACHINE
     hall: 0
     processSummary: "\u68B3\u68C9\u673A\u662F\u7EBA\u7EB1\u5382\u7684\u201C\u5FC3\u810F\u201D\u3002\u901A\u8FC7\u523A\u8F8A\u3001\u9521\u6797\u3001\u76D6\u677F\u4E0E\u9053\u592B\u9488\u5E03\u4E4B\u95F4\u7684\u9AD8\u5BC6\u5EA6\u5206\u68B3\u4F5C\u7528\uFF0C\u5C06\u68C9\u5757\u5F7B\u5E95\u5206\u89E3\u4E3A\u5355\u7EA4\u7EF4\u72B6\u6001\uFF0C\u8FDB\u4E00\u6B65\u6E05\u9664\u7EC6\u5C0F\u6742\u8D28\u4E0E\u77ED\u7ED2\uFF0C\u5E76\u51DD\u805A\u6210\u5747\u5300\u8FDE\u7EED\u7684\u751F\u6761\u6216\u68C9\u5377\u3002"
     teachingGoal: "\u638C\u63E1\u9521\u6797-\u76D6\u677F\u5206\u68B3\u533A\u7684\u5DE5\u4F5C\u539F\u7406\uFF0C\u7406\u89E3\u9488\u5E03\u901F\u6BD4\u3001\u9694\u8DDD\u5BF9\u751F\u6761\u68C9\u7ED3\u53CA\u77ED\u7ED2\u7387\u7684\u5F71\u54CD\u3002"
@@ -181,13 +181,12 @@ MonoBehaviour:
     inputMaterialPath: Assets/_Project/UI/Sprites/Teaching/mat_02_clean.png
     outputMaterialSprite: {fileID: 21300000, guid: 632d14c25473e2049b65070cb6d523af, type: 3}
     outputMaterialPath: Assets/_Project/UI/Sprites/Teaching/mat_03_card_sliver.png
-    worldPosition: {x: 134.2, y: 7, z: 69.5}
-    focusCameraPos: {x: 166, y: 16, z: 96}
-    focusLookAtPos: {x: 132, y: 6.5, z: 64}
+    worldPosition: {x: 148, y: 6.2, z: 44.5}
+    focusCameraPos: {x: 141.8, y: 8.5, z: 59.2}
+    focusLookAtPos: {x: 147.7, y: 4.85, z: 44.5}
     sceneTargetNames:
-    - "\u68B3\u5377\u4E00\u4F53\uFF081\uFF09"
-    - "\u68B3\u5377\u4E00\u4F53\uFF081\uFF09 (1)"
-    - "\u68B3\u5377\u4E00\u4F53\uFF081\uFF09 (2)"
+    - ST03_CardingMachine_Hero
+    - ST03_CardingMachine_Unit2
     nominalRpm: 510
     nominalTempC: 46.5
     nominalPowerKw: 18.5
@@ -241,12 +240,12 @@ MonoBehaviour:
     inputMaterialPath: Assets/_Project/UI/Sprites/Teaching/mat_03_card_sliver.png
     outputMaterialSprite: {fileID: 21300000, guid: 154962f1898d47a4b834862eeed02d31, type: 3}
     outputMaterialPath: Assets/_Project/UI/Sprites/Teaching/mat_04_draw_sliver.png
-    worldPosition: {x: 123.3, y: 6, z: 114}
-    focusCameraPos: {x: 152, y: 14, z: 134}
-    focusLookAtPos: {x: 123.3, y: 5.2, z: 108}
+    worldPosition: {x: 122.5, y: 5.8, z: 108}
+    focusCameraPos: {x: 145, y: 11.2, z: 112}
+    focusLookAtPos: {x: 122.5, y: 5.2, z: 108}
     sceneTargetNames:
-    - "\u5377\u7B52\u50A8\u5B58(1)"
-    - "\u672B\u5E76"
+    - ST04_DrawFrame_Hero
+    - ST04_DrawFrame_Unit2
     nominalRpm: 880
     nominalTempC: 43
     nominalPowerKw: 9.2
@@ -299,12 +298,12 @@ MonoBehaviour:
     inputMaterialPath: Assets/_Project/UI/Sprites/Teaching/mat_04_draw_sliver.png
     outputMaterialSprite: {fileID: 21300000, guid: 0c81bc3fde321584886d189969b20714, type: 3}
     outputMaterialPath: Assets/_Project/UI/Sprites/Teaching/mat_05_combed.png
-    worldPosition: {x: 47.3, y: 7, z: 194}
-    focusCameraPos: {x: 62, y: 14.5, z: 246}
-    focusLookAtPos: {x: 36, y: 7, z: 194}
+    worldPosition: {x: 54, y: 6, z: 196}
+    focusCameraPos: {x: 50, y: 11.5, z: 222}
+    focusLookAtPos: {x: 54, y: 5.5, z: 196}
     sceneTargetNames:
-    - "\u5377\u7B52\u50A8\u5B58(1) (1)"
-    - "\u68B3\u5377\u4E00\u4F53\uFF081\uFF09 (2)"
+    - ST05_Comber_Hero
+    - ST05_Comber_Unit2
     nominalRpm: 540
     nominalTempC: 44.6
     nominalPowerKw: 11
@@ -358,12 +357,13 @@ MonoBehaviour:
     inputMaterialPath: Assets/_Project/UI/Sprites/Teaching/mat_05_combed.png
     outputMaterialSprite: {fileID: 21300000, guid: e73460805319a51489ee186a13a15b06, type: 3}
     outputMaterialPath: Assets/_Project/UI/Sprites/Teaching/mat_06_roving.png
-    worldPosition: {x: 45.9, y: 9, z: 132}
-    focusCameraPos: {x: 84, y: 16.5, z: 162}
-    focusLookAtPos: {x: 45.9, y: 8.5, z: 130}
+    worldPosition: {x: 45.9, y: 6.8, z: 132}
+    focusCameraPos: {x: 18, y: 12.2, z: 138}
+    focusLookAtPos: {x: 45.9, y: 6, z: 132}
     sceneTargetNames:
-    - "\u4EA7\u7EBF01"
-    - "\u4EA7\u7EBF01 (1)"
+    - ST06_RovingFrame_Hero
+    - ST06_ExtBay_North
+    - ST06_ExtBay_South
     nominalRpm: 1320
     nominalTempC: 47.2
     nominalPowerKw: 22
@@ -419,12 +419,13 @@ MonoBehaviour:
     inputMaterialPath: Assets/_Project/UI/Sprites/Teaching/mat_06_roving.png
     outputMaterialSprite: {fileID: 21300000, guid: 8cbf306456b60764c939c4ecb9b8b0b4, type: 3}
     outputMaterialPath: Assets/_Project/UI/Sprites/Teaching/mat_07_cop.png
-    worldPosition: {x: -16.2, y: 10, z: 130}
-    focusCameraPos: {x: 18, y: 16, z: 158}
-    focusLookAtPos: {x: -16.2, y: 9.5, z: 128}
+    worldPosition: {x: -16.2, y: 6.8, z: 132}
+    focusCameraPos: {x: 11, y: 12.2, z: 138}
+    focusLookAtPos: {x: -16.2, y: 6, z: 132}
     sceneTargetNames:
-    - "\u6D17\u7802\u673A01"
-    - "\u6D17\u7802\u673A01 (2)"
+    - ST07_RingSpinning_Hero
+    - ST07_ExtBay_North
+    - ST07_ExtBay_South
     nominalRpm: 18500
     nominalTempC: 51.4
     nominalPowerKw: 55
@@ -478,12 +479,13 @@ MonoBehaviour:
     inputMaterialPath: Assets/_Project/UI/Sprites/Teaching/mat_07_cop.png
     outputMaterialSprite: {fileID: 21300000, guid: 615046ade6d7b7140acdb61dd87566d7, type: 3}
     outputMaterialPath: Assets/_Project/UI/Sprites/Teaching/mat_08_cone.png
-    worldPosition: {x: -22, y: 9, z: 240}
-    focusCameraPos: {x: 16, y: 15.5, z: 266}
-    focusLookAtPos: {x: -22, y: 8.5, z: 238}
+    worldPosition: {x: -36.5, y: 6.8, z: 244}
+    focusCameraPos: {x: -10, y: 12, z: 250}
+    focusLookAtPos: {x: -36.5, y: 6, z: 244}
     sceneTargetNames:
-    - "\u7262\u7B52\u673A"
-    - "\u7262\u7B52\u673A (1)"
+    - ST08_Winding_Hero
+    - ST08_ExtBay_North
+    - ST08_EastLine_Bay0
     nominalRpm: 1950
     nominalTempC: 45.8
     nominalPowerKw: 28.5
@@ -538,14 +540,11 @@ MonoBehaviour:
     inputMaterialPath: Assets/_Project/UI/Sprites/Teaching/mat_08_cone.png
     outputMaterialSprite: {fileID: 21300000, guid: 53131b7dae500f049a7d846e376c1445, type: 3}
     outputMaterialPath: Assets/_Project/UI/Sprites/Teaching/mat_09_asrs.png
-    worldPosition: {x: 39.5, y: 9, z: 408}
-    focusCameraPos: {x: 39.5, y: 14.2, z: 376}
-    focusLookAtPos: {x: 39.5, y: 8.8, z: 424}
+    worldPosition: {x: 39.5, y: 9.5, z: 398}
+    focusCameraPos: {x: 32, y: 14.2, z: 366}
+    focusLookAtPos: {x: 39.5, y: 8.8, z: 404}
     sceneTargetNames:
-    - "\u68C0\u6D4B\u4EA7\u7EBF"
-    - "\u68C0\u6D4B\u4EA7\u7EBF (1)"
-    - "\u7ACB\u4F53\u4ED3\u5E93"
-    - "\u7ACB\u4F53\u4ED3\u5E93 (1)"
+    - ST09_VisionWarehouse_Hero
     nominalRpm: 1440
     nominalTempC: 36.5
     nominalPowerKw: 32

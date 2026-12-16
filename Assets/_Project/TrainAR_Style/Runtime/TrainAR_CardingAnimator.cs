@@ -11,6 +11,7 @@ namespace CNC.TrainAR
         Exploded = 2
     }
 
+    /// <summary>可独立拆分的装配件，初始位置与渲染器由运行时缓存。</summary>
     [Serializable]
     public class TrainARAssemblyPart
     {
@@ -28,12 +29,7 @@ namespace CNC.TrainAR
         [NonSerialized] public Renderer[] renderers;
     }
 
-    /// <summary>
-    /// Animates the ST-03 Carding Machine (梳棉机) mechanical kinematics:
-    /// Main Cylinder, Licker-in, Doffer, Feed/Stripping/Calender Rollers, Coiler Head,
-    /// 26 Revolving Flat-Top Bars traveling continuously along the curved arch track,
-    /// smooth Cutaway / Solid / Exploded transitions, and TrainAR-style teaching focus highlight.
-    /// </summary>
+    /// <summary>驱动梳棉机滚筒与盖板循环，按部件记录拆装偏移和教学高亮。</summary>
     public class TrainAR_CardingAnimator : MonoBehaviour
     {
         [Header("Rotating Mechanical Drums")]
@@ -114,11 +110,7 @@ namespace CNC.TrainAR
 
         public void BuildFlatTrackLut()
         {
-            // Closed loop:
-            // 1) Lower working arc around main cylinder from angle 142 deg -> 38 deg (left to right)
-            // 2) Front sprocket arc climbing from working end up to top return deck
-            // 3) Top return straight run right -> left at Y = flatReturnHeight
-            // 4) Rear sprocket arc descending back to working start
+            // 盖板沿锡林下部工作弧运行，再经前后链轮闭合回路
             var pts = new List<Vector2>();
 
             float startDeg = 142f;
@@ -130,18 +122,18 @@ namespace CNC.TrainAR
                 pts.Add(mainCylinderCenterXY + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * flatWorkingRadius);
             }
 
-            // Climb gently around front sprocket to return height
+            // 绕前链轮平滑上升
             Vector2 pFrontWork = pts[pts.Count - 1];
             Vector2 pFrontTop = new Vector2(flatFrontX - 0.06f, flatReturnHeight);
             Vector2 pFrontMid = new Vector2(flatFrontX + 0.14f, (pFrontWork.y + pFrontTop.y) * 0.5f + 0.04f);
             AddQuadBezier(pts, pFrontWork, pFrontMid, pFrontTop, 10);
 
-            // Top return run right -> left
+            // 上方回程由右向左
             Vector2 pRearTop = new Vector2(flatRearX + 0.06f, flatReturnHeight);
             for (int i = 1; i <= 16; i++)
                 pts.Add(Vector2.Lerp(pFrontTop, pRearTop, i / 16f));
 
-            // Descend around rear sprocket back to working start
+            // 沿后链轮下降，回到工作弧起点
             Vector2 pRearWork = pts[0];
             Vector2 pRearMid = new Vector2(flatRearX - 0.14f, (pRearWork.y + pRearTop.y) * 0.5f + 0.04f);
             AddQuadBezier(pts, pRearTop, pRearMid, pRearWork, 10);
@@ -198,11 +190,7 @@ namespace CNC.TrainAR
             UpdateFlatTopPositions();
         }
 
-        /// <summary>
-        /// Enters TrainAR-style guided step-by-step assembly training:
-        /// assembledIds sit cleanly at their installed positions, pendingIds float at exploded staging offsets,
-        /// and activeTargetIds pulse with a guiding cyan highlight.
-        /// </summary>
+        /// <summary>进入逐件装配教学，按顺序聚焦组件。</summary>
         public void SetAssemblyTrainingState(HashSet<string> assembledIds, IEnumerable<string> activeTargetIds, bool immediate = false)
         {
             _assemblyTrainingActive = true;
@@ -291,7 +279,7 @@ namespace CNC.TrainAR
         {
             float dt = Time.deltaTime;
 
-            // Smooth per-part explode / snap-assembly animation
+            // 各零件独立插值至拆解或装配位置
             bool anyMoved = false;
             foreach (var p in parts)
             {
@@ -317,7 +305,7 @@ namespace CNC.TrainAR
                 float sCyl = speedScale * cylFactor * dt;
                 float sDoff = speedScale * doffFactor * dt;
 
-                // Realistic relative carding directions & parameter-driven angular velocities!
+                // 以工艺参数确定各滚筒相对转速和转向
                 RotateZ(mainCylinder, -145f * sCyl);
                 RotateZ(lickerIn, +310f * sCyl);
                 RotateZ(feedRoller, -42f * sDoff);
@@ -336,7 +324,7 @@ namespace CNC.TrainAR
                 UpdateFlatTopPositions();
             }
 
-            // Smooth animated focus pulse for highlighted teaching parts
+            // 对教学目标施加脉冲高亮
             if (_pulsingPartIds.Count > 0)
             {
                 UpdateFocusHighlights();
@@ -371,9 +359,9 @@ namespace CNC.TrainAR
                 float u = ((i / (float)count) + _flatPhase) % 1f;
                 SampleTrack(u, out Vector2 pos, out Vector2 tangent);
 
-                // Bar normal points outward from loop (to the left of clockwise travel in XY)
+                // 盖板法向指向闭环外侧
                 Vector2 normalOut = new Vector2(-tangent.y, tangent.x);
-                // On working arc (moving left->right, tangent roughly +X), outward should point +Y (away from cylinder center)
+                // 工作弧上切向近似沿正 X，按该方向校正外法线
                 if (pos.y < flatReturnHeight - 0.18f)
                 {
                     Vector2 radial = (pos - mainCylinderCenterXY).normalized;
@@ -421,7 +409,7 @@ namespace CNC.TrainAR
                 foreach (var r in p.renderers)
                 {
                     if (r == null) continue;
-                    // Preserve dynamic UV scrolling on CottonWeb & live HDR beacon glow on Beacon_* lenses!
+                    // 跳过动态棉网和状态灯，避免覆盖其材质属性
                     if (r == cottonWebRenderer || r.gameObject.name.StartsWith("Beacon_")) continue;
                     if (isFocused)
                     {

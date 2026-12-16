@@ -11,10 +11,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace CNC.TrainAR.Editor
 {
-    /// <summary>
-    /// End-to-end TrainAR-style URP pipeline + ST-03 Carding Machine (梳棉机) Cutaway Prototype Builder.
-    /// Does NOT touch existing SampleScene.unity or Play.unity; installs URP_TrainAR_Renderer at index 1.
-    /// </summary>
+    /// <summary>配置独立教学渲染器并生成梳棉机、材质和展示场景。只更新工厂模型时使用预制体重建入口。</summary>
     public static class TrainAR_CardingMachineBuilder
     {
         public const string RootDir = "Assets/_Project/TrainAR_Style";
@@ -35,7 +32,7 @@ namespace CNC.TrainAR.Editor
         private static Shader _studioFloor;
         private static Shader _urpLit;
 
-        // Curated TrainAR Stylized Material Palette
+        // 教学风格材质
         private static Material _matHousingIvory;
         private static Material _matHousingLightGray;
         private static Material _matCutawayHatch;
@@ -59,7 +56,7 @@ namespace CNC.TrainAR.Editor
         private static Material _matNepDefect;
         private static Material _matStudioFloor;
 
-        // Realistic Smart-Factory URP/Lit PBR Material Palette (matches SampleScene!)
+        // 写实物理材质
         private static Material _pbrHousingWhite;
         private static Material _pbrPanelSilver;
         private static Material _pbrCutawayAlloy;
@@ -94,21 +91,21 @@ namespace CNC.TrainAR.Editor
             Directory.CreateDirectory(SettingsDir);
             Directory.CreateDirectory(SceneDir);
 
-            // 1. Generate both Stylized & Realistic PBR textures + Smart-Factory Reflection Cubemap
+            // 分别生成教学和写实纹理
             TrainAR_TextureGenerator.GenerateAllTextures();
             TrainAR_PbrTextureGenerator.GenerateAllPbrAssets();
 
-            // 2. Build both Stylized and Realistic PBR Material Libraries
+            // 创建两套材质
             BuildMaterialLibrary();
             BuildRealisticPbrMaterialLibrary();
 
-            // 3. Configure URP_TrainAR_Renderer (index 1 on URP pipeline assets, leaving index 0 untouched)
+            // 注册教学渲染器
             SetupTrainARUrpRenderer();
 
-            // 4. Build sculpted multi-part ST-03 Carding Machine Prefabs (both Realistic PBR & TrainAR Stylized)
+            // 构造梳棉机各装配体
             GameObject realisticPrefab = BuildCardingMachinePrefabs();
 
-            // 5. Build showcase scene defaulting to Realistic Smart-Factory PBR with 1-click style toggle
+            // 创建默认写实的独立展示场景
             BuildShowcaseScene(realisticPrefab);
 
             AssetDatabase.SaveAssets();
@@ -116,9 +113,22 @@ namespace CNC.TrainAR.Editor
             Debug.Log("[TrainAR] Build completed! Open: " + ScenePath);
         }
 
-        // =========================================================================
-        // 1. MATERIAL LIBRARY
-        // =========================================================================
+        /// <summary>只重建梳棉机网格和预制体，保留当前工厂场景。</summary>
+        public static GameObject RebuildCardingPrefabsOnly()
+        {
+            Directory.CreateDirectory(MatDir);
+            Directory.CreateDirectory(PbrMatDir);
+            Directory.CreateDirectory(MeshDir);
+            Directory.CreateDirectory(PrefabDir);
+            BuildMaterialLibrary();
+            BuildRealisticPbrMaterialLibrary();
+            GameObject realisticPrefab = BuildCardingMachinePrefabs();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            return realisticPrefab;
+        }
+
+        // 材质库
         private static void BuildMaterialLibrary()
         {
             _stylizedLit = Shader.Find("TrainAR/URP/StylizedLit");
@@ -135,7 +145,7 @@ namespace CNC.TrainAR.Editor
             var texHmi = LoadTex("Tex_TrainAR_HMI_Screen.png");
             var texCan = LoadTex("Tex_TrainAR_CanBadge.png");
 
-            // Warm porcelain ivory housing (like TrainAR Coffee maker!)
+            // 暖白色外壳
             _matHousingIvory = CreateMat("Mat_TrainAR_HousingIvory", _stylizedLit, m =>
             {
                 ConfigureStylized(m, texCeramic, texBrush,
@@ -146,7 +156,7 @@ namespace CNC.TrainAR.Editor
                     specSize: 0.07f, specInt: 0.14f, rimInt: 0.22f);
             });
 
-            // Pale cool industrial casing gray (like TrainAR Four-Stroke Engine outer block!)
+            // 浅冷灰机壳
             _matHousingLightGray = CreateMat("Mat_TrainAR_HousingLightGray", _stylizedLit, m =>
             {
                 ConfigureStylized(m, texCeramic, texBrush,
@@ -157,7 +167,7 @@ namespace CNC.TrainAR.Editor
                     specSize: 0.08f, specInt: 0.12f, rimInt: 0.20f);
             });
 
-            // Architectural cutaway cross-section wall face with 45-deg fine hatching!
+            // 剖面斜线纹理
             _matCutawayHatch = CreateMat("Mat_TrainAR_CutawaySection", _stylizedLit, m =>
             {
                 ConfigureStylized(m, texHatch, texBrush,
@@ -171,7 +181,7 @@ namespace CNC.TrainAR.Editor
                 m.SetFloat("_AmbientLift", 0.24f);
             });
 
-            // Warm painterly shaded interior chamber backdrop (directly inspired by TrainAR Engine combustion chamber!)
+            // 暖色内腔
             _matChamberInterior = CreateMat("Mat_TrainAR_ChamberInterior", _stylizedLit, m =>
             {
                 ConfigureStylized(m, texBrush, texBrush,
@@ -183,7 +193,7 @@ namespace CNC.TrainAR.Editor
                 m.SetFloat("_AmbientLift", 0.12f);
             });
 
-            // Cast-iron heavy base plinth & structural slate frame
+            // 铸铁底架
             _matFrameSlate = CreateMat("Mat_TrainAR_FrameSlate", _stylizedLit, m =>
             {
                 ConfigureStylized(m, texSteel, texBrush,
@@ -194,7 +204,7 @@ namespace CNC.TrainAR.Editor
                     specSize: 0.09f, specInt: 0.18f, rimInt: 0.26f);
             });
 
-            // Machined satin steel drum hubs, shafts & pulleys (like TrainAR Engine piston!)
+            // 缎面钢轴与轮毂
             _matDrumSteel = CreateMat("Mat_TrainAR_DrumSteel", _stylizedLit, m =>
             {
                 ConfigureStylized(m, texSteel, texBrush,
@@ -205,7 +215,7 @@ namespace CNC.TrainAR.Editor
                     specSize: 0.11f, specInt: 0.28f, rimInt: 0.30f);
             });
 
-            // Card-clothing fine wire-ribbed metallic cylinder surfaces (Main Cylinder, Doffer, Licker-in)
+            // 金属针布纹理
             _matCardClothing = CreateMat("Mat_TrainAR_CardClothing", _stylizedLit, m =>
             {
                 ConfigureStylized(m, texClothing, texBrush,
@@ -216,7 +226,7 @@ namespace CNC.TrainAR.Editor
                     specSize: 0.12f, specInt: 0.26f, rimInt: 0.28f);
             });
 
-            // Dark gunmetal crankshaft/gears/spokes (like TrainAR Engine crankshaft!)
+            // 深色轴与齿轮
             _matDarkMetal = CreateMat("Mat_TrainAR_DarkMetal", _stylizedLit, m =>
             {
                 ConfigureStylized(m, texSteel, texBrush,
@@ -227,7 +237,7 @@ namespace CNC.TrainAR.Editor
                     specSize: 0.10f, specInt: 0.24f, rimInt: 0.32f);
             });
 
-            // Brushed pale aluminum for Revolving Flat-Top Bars
+            // 回转盖板拉丝铝
             _matFlatAluminum = CreateMat("Mat_TrainAR_FlatAluminum", _stylizedLit, m =>
             {
                 ConfigureStylized(m, texSteel, texBrush,
@@ -238,7 +248,7 @@ namespace CNC.TrainAR.Editor
                     specSize: 0.10f, specInt: 0.22f, rimInt: 0.25f);
             });
 
-            // Warm mustard yellow crown trim (directly echoing TrainAR Coffee maker!)
+            // 顶部黄饰条
             _matAccentMustard = CreateMat("Mat_TrainAR_AccentMustard", _stylizedLit, m =>
             {
                 ConfigureStylized(m, texCeramic, texBrush,
@@ -249,7 +259,7 @@ namespace CNC.TrainAR.Editor
                     specSize: 0.08f, specInt: 0.16f, rimInt: 0.22f);
             });
 
-            // Muted sage-forest green Sliver Can with TrainAR canister badge!
+            // 灰绿色条筒
             _matAccentSageCan = CreateMat("Mat_TrainAR_AccentSageCan", _stylizedLit, m =>
             {
                 ConfigureStylized(m, texCan, texBrush,
@@ -260,7 +270,7 @@ namespace CNC.TrainAR.Editor
                     specSize: 0.09f, specInt: 0.14f, rimInt: 0.22f);
             });
 
-            // Warm terracotta/ochre copper accent (Condenser Trumpet & feed indicator — echoes Coffee filter!)
+            // 铜色构件
             _matAccentOchre = CreateMat("Mat_TrainAR_AccentOchre", _stylizedLit, m =>
             {
                 ConfigureStylized(m, texCeramic, texBrush,
@@ -271,7 +281,7 @@ namespace CNC.TrainAR.Editor
                     specSize: 0.09f, specInt: 0.20f, rimInt: 0.22f);
             });
 
-            // Soft creamy ivory Cotton Lap & Coiled Sliver
+            // 乳白棉层与棉条
             _matCottonIvory = CreateMat("Mat_TrainAR_CottonIvory", _stylizedLit, m =>
             {
                 ConfigureStylized(m, texCotton, texBrush,
@@ -283,7 +293,7 @@ namespace CNC.TrainAR.Editor
                 m.SetFloat("_AmbientLift", 0.22f);
             });
 
-            // Flowing carded cotton web (animated scrolling fiber texture!)
+            // 可滚动的梳理棉网
             _matCottonWebAnimated = CreateMat("Mat_TrainAR_CottonWebAnimated", _stylizedLit, m =>
             {
                 ConfigureStylized(m, texCotton, texBrush,
@@ -296,7 +306,7 @@ namespace CNC.TrainAR.Editor
                 m.SetFloat("_AmbientLift", 0.22f);
             });
 
-            // Stylized HMI Screen
+            // 教学操作屏
             _matHmiScreen = CreateMat("Mat_TrainAR_HmiScreen", _stylizedLit, m =>
             {
                 ConfigureStylized(m, texHmi, texBrush,
@@ -308,7 +318,7 @@ namespace CNC.TrainAR.Editor
                 m.SetFloat("_AmbientLift", 0.34f);
             });
 
-            // Rubber V-Belts & Dark Rubber Leveling Pads
+            // 橡胶传动带与机脚垫
             _matBeltCharcoal = CreateMat("Mat_TrainAR_BeltCharcoal", _stylizedLit, m =>
             {
                 ConfigureStylized(m, texBrush, texBrush,
@@ -319,7 +329,7 @@ namespace CNC.TrainAR.Editor
                     specSize: 0.06f, specInt: 0.08f, rimInt: 0.22f);
             });
 
-            // Status Beacon Lenses (Matte TrainAR pastels)
+            // 状态灯透镜
             _matBeaconGreen = CreateMat("Mat_TrainAR_BeaconGreen", _stylizedLit, m =>
                 ConfigureStylized(m, texCeramic, texBrush, new Color(0.42f, 0.80f, 0.56f, 1f), new Color(0.28f, 0.62f, 0.42f, 1f), new Color(0.24f, 0.48f, 0.34f, 1f), 1.5f, 0.05f, 0.10f, 0.12f, 0.25f, 0.28f));
             _matBeaconAmber = CreateMat("Mat_TrainAR_BeaconAmber", _stylizedLit, m =>
@@ -327,13 +337,13 @@ namespace CNC.TrainAR.Editor
             _matBeaconRed = CreateMat("Mat_TrainAR_BeaconRed", _stylizedLit, m =>
                 ConfigureStylized(m, texCeramic, texBrush, new Color(0.86f, 0.40f, 0.36f, 1f), new Color(0.66f, 0.28f, 0.26f, 1f), new Color(0.50f, 0.22f, 0.20f, 1f), 1.5f, 0.05f, 0.10f, 0.12f, 0.22f, 0.25f));
 
-            // Cotton seed-hull & leaf impurity motes + fault-mode nep beads
+            // 籽壳与碎叶颗粒
             _matImpurityMote = CreateMat("Mat_TrainAR_ImpurityMote", _stylizedLit, m =>
                 ConfigureStylized(m, texBrush, texBrush, new Color(0.36f, 0.26f, 0.18f, 1f), new Color(0.22f, 0.16f, 0.11f, 1f), new Color(0.16f, 0.11f, 0.08f, 1f), 1.6f, 0.10f, 0.20f, 0.05f, 0.04f, 0.12f));
             _matNepDefect = CreateMat("Mat_TrainAR_NepDefect", _stylizedLit, m =>
                 ConfigureStylized(m, texCotton, texBrush, new Color(0.86f, 0.68f, 0.44f, 1f), new Color(0.68f, 0.50f, 0.30f, 1f), new Color(0.54f, 0.38f, 0.22f, 1f), 1.6f, 0.08f, 0.16f, 0.05f, 0.04f, 0.16f));
 
-            // Pure White TrainAR Studio Ground Shadow Catcher
+            // 白色展台接影地面
             _matStudioFloor = CreateMat("Mat_TrainAR_StudioFloor", _studioFloor, m =>
             {
                 m.SetColor("_FloorColor", new Color(0.994f, 0.995f, 0.998f, 1f));
@@ -374,18 +384,18 @@ namespace CNC.TrainAR.Editor
             var texCanAlb = LoadPbrTex("Tex_PBR_SliverCan_Albedo.png");
             var texHmi = LoadPbrTex("Tex_PBR_HMI_SmartFactory.png");
 
-            // Reuse existing smart-factory epoxy floor textures from SampleScene!
+            // 复用工厂环氧地面
             var texFloorAlb = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Project/Textures/PBR/Tex_EpoxyFloor_Albedo.png");
             var texFloorNrm = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Project/Textures/PBR/Tex_EpoxyFloor_Normal.png");
 
-            // Balanced Luminous Industrial CAD Value Hierarchy (bright, readable steel & cast iron, zero whiteout glare!)
+            // 调节工业材质明度
             _pbrHousingWhite = CreatePbrMat("Mat_PBR_HousingWhite",
                 new Color(0.86f, 0.89f, 0.92f, 1f), texPowderAlb, texPowderNrm, 0.10f, 0.08f, 0.60f, new Vector2(2.4f, 2.4f));
 
             _pbrPanelSilver = CreatePbrMat("Mat_PBR_PanelSilver",
                 new Color(0.70f, 0.75f, 0.82f, 1f), texSteelAlb, texSteelNrm, 0.13f, 0.52f, 0.64f, new Vector2(2.0f, 2.0f));
 
-            // Precision CNC-milled physical cutaway exhibition alloy
+            // 铣削剖边
             _pbrCutawayAlloy = CreatePbrMat("Mat_PBR_CutawayAlloy",
                 new Color(0.64f, 0.70f, 0.78f, 1f), texCutAlb, texCutNrm, 0.22f, 0.64f, 0.56f, new Vector2(2.0f, 2.0f));
 
@@ -398,7 +408,7 @@ namespace CNC.TrainAR.Editor
             _pbrMachinedSteel = CreatePbrMat("Mat_PBR_MachinedSteel",
                 new Color(0.78f, 0.82f, 0.88f, 1f), texSteelAlb, texSteelNrm, 0.14f, 0.82f, 0.72f, new Vector2(2.0f, 2.0f));
 
-            // Sleek gunmetal-steel card wire clothing (bright enough to look metallic & crisp, dark enough that white cotton pops!)
+            // 深钢色针布
             _pbrCardClothing = CreatePbrMat("Mat_PBR_CardClothing",
                 new Color(0.55f, 0.60f, 0.68f, 1f), texClothAlb, texClothNrm, 0.66f, 0.74f, 0.56f, new Vector2(2.4f, 2.4f));
 
@@ -408,14 +418,14 @@ namespace CNC.TrainAR.Editor
             _pbrFlatAluminum = CreatePbrMat("Mat_PBR_FlatAluminum",
                 new Color(0.75f, 0.80f, 0.86f, 1f), texSteelAlb, texSteelNrm, 0.11f, 0.72f, 0.66f, new Vector2(2.0f, 2.0f));
 
-            // Signature Smart-Factory Cyan-Teal Enamel Trim (vibrant clean enamel matching user's favorite look!)
+            // 青色搪瓷
             _pbrAccentTeal = CreatePbrMat("Mat_PBR_AccentTeal",
                 new Color(0.10f, 0.56f, 0.64f, 1f), texPowderAlb, texPowderNrm, 0.09f, 0.24f, 0.70f, new Vector2(2.2f, 2.2f));
 
             _pbrSliverCan = CreatePbrMat("Mat_PBR_SliverCan",
                 new Color(0.96f, 0.97f, 0.99f, 1f), texCanAlb, texPowderNrm, 0.09f, 0.22f, 0.62f, Vector2.one);
 
-            // Precision Turned Industrial Brass/Bronze
+            // 车削黄铜与青铜
             _pbrMachinedBrass = CreatePbrMat("Mat_PBR_MachinedBrass",
                 new Color(0.88f, 0.62f, 0.26f, 1f), texSteelAlb, texSteelNrm, 0.13f, 0.84f, 0.72f, new Vector2(2.0f, 2.0f));
 
@@ -425,7 +435,7 @@ namespace CNC.TrainAR.Editor
             _pbrCottonWeb = CreatePbrMat("Mat_PBR_CottonWeb",
                 new Color(0.99f, 0.97f, 0.93f, 1f), texCotAlb, texCotNrm, 0.28f, 0.0f, 0.14f, new Vector2(1.8f, 2.6f));
 
-            // Glossy Dark-Glass Smart-Factory HMI Screen with subtle live emission
+            // 深色玻璃操作屏
             _pbrHmiGlass = CreatePbrMat("Mat_PBR_HmiGlass",
                 Color.white, texHmi, null, 0f, 0.08f, 0.92f, Vector2.one,
                 emissiveMap: texHmi, emissiveCol: new Color(0.96f, 1.02f, 1.08f, 1f));
@@ -433,7 +443,7 @@ namespace CNC.TrainAR.Editor
             _pbrRubber = CreatePbrMat("Mat_PBR_Rubber",
                 new Color(0.18f, 0.20f, 0.24f, 1f), texRubAlb, texRubNrm, 0.40f, 0.06f, 0.28f, new Vector2(2f, 4f));
 
-            // Realistic Glossy Polycarbonate LED Beacon Lenses (Active Green Glow!)
+            // 透明信号灯罩
             _pbrLedGreen = CreatePbrMat("Mat_PBR_LedGreen",
                 new Color(0.14f, 0.86f, 0.46f, 1f), null, null, 0f, 0.08f, 0.92f, Vector2.one,
                 emissiveMap: null, emissiveCol: new Color(0.18f, 1.75f, 0.78f, 1f));
@@ -446,14 +456,14 @@ namespace CNC.TrainAR.Editor
                 new Color(0.84f, 0.18f, 0.16f, 1f), null, null, 0f, 0.10f, 0.90f, Vector2.one,
                 emissiveMap: null, emissiveCol: new Color(0.20f, 0.03f, 0.03f, 1f));
 
-            // Organic cotton seed-hulls / leaf motes (shedding below Licker-in) & nep defect specks (fault mode!)
+            // 棉籽壳与叶屑
             _pbrImpurityMote = CreatePbrMat("Mat_PBR_ImpurityMote",
                 new Color(0.28f, 0.20f, 0.13f, 1f), texIronAlb, texCotNrm, 0.45f, 0.0f, 0.14f, Vector2.one);
             _pbrNepDefect = CreatePbrMat("Mat_PBR_NepDefect",
                 new Color(0.86f, 0.64f, 0.36f, 1f), texCotAlb, texCotNrm, 0.40f, 0.0f, 0.18f, Vector2.one,
                 emissiveMap: null, emissiveCol: new Color(0.24f, 0.14f, 0.03f, 1f));
 
-            // Clean bright studio epoxy floor matching user's preferred luminous showroom look
+            // 浅色环氧地坪
             _pbrShowroomFloor = CreatePbrMat("Mat_PBR_ShowroomFloor",
                 new Color(0.78f, 0.82f, 0.87f, 1f), texFloorAlb, texFloorNrm, 0.34f, 0.06f, 0.54f, new Vector2(18f, 18f));
         }
@@ -495,7 +505,7 @@ namespace CNC.TrainAR.Editor
             mat.SetFloat("_EnvironmentReflections", 1f);
             mat.SetFloat("_SpecularHighlights", 1f);
 
-            // Enable _EMISSION keyword on all PBR materials so MaterialPropertyBlock focus highlights work seamlessly!
+            // 启用自发光材质关键字
             mat.EnableKeyword("_EMISSION");
             mat.SetTexture("_EmissionMap", emissiveMap);
             mat.SetColor("_EmissionColor", emissiveCol ?? Color.black);
@@ -582,9 +592,7 @@ namespace CNC.TrainAR.Editor
             m.SetFloat("_HighlightAmount", 0f);
         }
 
-        // =========================================================================
-        // 2. URP TRAINAR RENDERER SETUP (Non-destructive! Registered as Index 1)
-        // =========================================================================
+        // 独立渲染器配置，保留主场景原管线
         private static void SetupTrainARUrpRenderer()
         {
             const string baseRendererPath = "Assets/_Project/Settings/URP_Desktop_Renderer.asset";
@@ -605,7 +613,7 @@ namespace CNC.TrainAR.Editor
                 }
             }
 
-            // Ensure TrainAR_EdgeOutlineFeature is attached and configured cleanly
+            // 挂接轮廓渲染特性
             TrainAR_EdgeOutlineFeature outlineFeature = null;
             foreach (var f in trainArRenderer.rendererFeatures)
             {
@@ -636,7 +644,7 @@ namespace CNC.TrainAR.Editor
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
 
-            // Tune outline parameters to match TrainAR reference image crisp charcoal ink!
+            // 调整描边强度
             outlineFeature.SetActive(true);
             outlineFeature.settings.outlineShader = Shader.Find("Hidden/TrainAR/EdgeOutline");
             outlineFeature.settings.renderPassEvent = RenderPassEvent.BeforeRenderingPostProcessing;
@@ -651,10 +659,10 @@ namespace CNC.TrainAR.Editor
             outlineFeature.settings.maxDistance = 24.0f;
             outlineFeature.settings.renderInSceneView = true;
 
-            // Configure clean, zero-speckle InterleavedGradient High-Sample SSAO on TrainAR Renderer
+            // 使用交错采样降低颗粒感
             ConfigureCleanShowroomSSAO(trainArRenderer, intensity: 0.24f, radius: 0.18f, directStrength: 0.08f);
 
-            // Ensure IntermediateTextureMode = Always (1) for crisp RTHandle blits
+            // 始终保留中间纹理供描边读取
             {
                 var rso = new SerializedObject(trainArRenderer);
                 var inter = rso.FindProperty("m_IntermediateTextureMode");
@@ -666,7 +674,7 @@ namespace CNC.TrainAR.Editor
             EditorUtility.SetDirty(trainArRenderer);
             trainArRenderer.SetDirty();
 
-            // Also build dedicated Noise-Free Realistic CAD Showroom Renderer (Index 2: Crisp Bilateral Contact AO + Subtle Hairline Technical Creases!)
+            // 单独生成写实展厅渲染器
             var showroomRenderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(ShowroomRendererAssetPath);
             if (showroomRenderer == null)
             {
@@ -683,7 +691,7 @@ namespace CNC.TrainAR.Editor
                 }
             }
 
-            // Attach ultra-restrained CAD technical crease outline (1.05px hairline at 42% slate opacity — KeyShot/SolidWorks clarity without cartoon look!)
+            // 写实模式只保留轻微结构边线
             TrainAR_EdgeOutlineFeature cadCreaseFeature = null;
             foreach (var f in showroomRenderer.rendererFeatures)
             {
@@ -738,7 +746,7 @@ namespace CNC.TrainAR.Editor
             EditorUtility.SetDirty(showroomRenderer);
             showroomRenderer.SetDirty();
 
-            // Register Renderers [0=SampleScene untouched, 1=TrainAR Outline, 2=Noise-Free Realistic Showroom]
+            // 按固定顺序注册默认、教学和写实渲染器
             string[] urpAssets =
             {
                 "Assets/_Project/Settings/URP_Desktop_Medium.asset",
@@ -757,7 +765,7 @@ namespace CNC.TrainAR.Editor
                         listProp.arraySize = 3;
                     listProp.GetArrayElementAtIndex(1).objectReferenceValue = trainArRenderer;
                     listProp.GetArrayElementAtIndex(2).objectReferenceValue = showroomRenderer;
-                    // Keep default renderer index = 0 so SampleScene/Play remain unchanged!
+                    // 保留索引 0 为默认，防止改变工厂主场景
                     pso.FindProperty("m_DefaultRendererIndex").intValue = 0;
                     pso.ApplyModifiedPropertiesWithoutUndo();
                     EditorUtility.SetDirty(pipe);
@@ -777,11 +785,11 @@ namespace CNC.TrainAR.Editor
                     var s = sso.FindProperty("m_Settings");
                     if (s != null)
                     {
-                        SetIntProp(s, "AOMethod", 1);        // 1 = InterleavedGradient (eliminates sandy BlueNoise speckles!)
-                        SetBoolProp(s, "Downsample", false); // Full resolution
-                        SetIntProp(s, "Samples", 0);         // 0 = High (12 samples per pixel)
-                        SetIntProp(s, "BlurQuality", 0);     // 0 = High (Bilateral edge-preserving blur)
-                        SetIntProp(s, "NormalSamples", 2);   // 2 = High normal reconstruction
+                        SetIntProp(s, "AOMethod", 1);        // 枚举 1 为交错渐变采样
+                        SetBoolProp(s, "Downsample", false); // 全分辨率
+                        SetIntProp(s, "Samples", 0);         // 高质量，每像素十二次采样
+                        SetIntProp(s, "BlurQuality", 0);     // 高质量双边滤波保留边缘
+                        SetIntProp(s, "NormalSamples", 2);   // 使用高质量法线重建
                         SetFloatProp(s, "Intensity", intensity);
                         SetFloatProp(s, "Radius", radius);
                         SetFloatProp(s, "DirectLightingStrength", directStrength);
@@ -808,9 +816,7 @@ namespace CNC.TrainAR.Editor
             if (p != null) p.floatValue = val;
         }
 
-        // =========================================================================
-        // 3. SCULPTED MULTI-PART ST-03 CARDING MACHINE (梳棉机) MODELING
-        // =========================================================================
+        // 梳棉机分件建模
         private static GameObject BuildCardingMachinePrefabs()
         {
             var root = new GameObject("ST03_CardingMachine_RealisticPBR");
@@ -821,7 +827,7 @@ namespace CNC.TrainAR.Editor
             switcher.materialPairs = BuildMaterialStylePairs();
             animator.parts = new List<TrainARAssemblyPart>();
 
-            // Reference coordinates matching mechanical specification:
+            // 各运动轴共用的定位基准
             Vector2 mainCenter = new Vector2(-0.04f, 1.04f);
             Vector2 lickerCenter = new Vector2(-0.88f, 0.94f);
             Vector2 dofferCenter = new Vector2(0.94f, 0.88f);
@@ -831,7 +837,7 @@ namespace CNC.TrainAR.Editor
             Vector2 calenderLowCenter = new Vector2(1.60f, 0.78f);
             Vector2 coilerCenterXZ = new Vector2(1.96f, 0.0f);
 
-            // --- PART 01: HEAVY CAST-IRON BASE FRAME, BOLTED BEARING PEDESTALS & NAMEPLATE ---
+            // 铸铁底架
             var p01 = CreateSubRoot(root.transform, "01_BaseFrame");
             AttachMesh(p01, "BaseFrame_Mesh", BuildBaseFrameMesh(lickerCenter, mainCenter, dofferCenter),
                 new[] { _matFrameSlate, _matDarkMetal, _matBeltCharcoal, _matDrumSteel, _matAccentOchre });
@@ -844,7 +850,7 @@ namespace CNC.TrainAR.Editor
                 explodedOffset = new Vector3(0f, -0.32f, 0f)
             });
 
-            // --- PART 02: ARCHITECTURAL CUTAWAY HOUSING (Back Shell + Arched Hood + Cutaway Wall Frame) ---
+            // 剖视机壳
             var p02 = CreateSubRoot(root.transform, "02_CutawayHousing");
             AttachMesh(p02, "CutawayHousing_Mesh", BuildCutawayHousingMesh(mainCenter),
                 new[] { _matHousingIvory, _matCutawayHatch, _matChamberInterior, _matAccentMustard, _matHousingLightGray });
@@ -857,7 +863,7 @@ namespace CNC.TrainAR.Editor
                 explodedOffset = new Vector3(0f, 0.68f, 0.55f)
             });
 
-            // --- PART 02b: REMOVABLE SOLID FRONT ENCLOSURE COVER (Hidden in Cutaway & Exploded, Shown in Solid) ---
+            // 可拆实体前罩
             var p02b = CreateSubRoot(root.transform, "02b_SolidFrontCover");
             AttachMesh(p02b, "SolidFrontCover_Mesh", BuildSolidFrontCoverMesh(),
                 new[] { _matHousingIvory, _matHousingLightGray, _matAccentMustard, _matDarkMetal });
@@ -872,7 +878,7 @@ namespace CNC.TrainAR.Editor
                 onlyInSolid = true
             });
 
-            // --- PART 03: FEED CHUTE, DYNAMIC DESCENDING COTTON BATT & FEED ROLLER ---
+            // 喂棉箱与动态棉层
             var p03 = CreateSubRoot(root.transform, "03_FeedChute_Cotton");
             AttachMesh(p03, "FeedChute_Mesh", BuildFeedChuteStaticMesh(),
                 new[] { _matHousingLightGray, _matCutawayHatch, _matAccentMustard, _matCottonIvory, _matDarkMetal });
@@ -881,7 +887,7 @@ namespace CNC.TrainAR.Editor
                 new[] { _matDrumSteel, _matDarkMetal });
             animator.feedRoller = feedRollerObj.transform;
 
-            // 7 Dynamic Descending Raw Cotton Batt Layers cycling smoothly from top hopper to feed roller!
+            // 七层下行棉层
             Mesh battLayerMesh = SaveMeshAsset("FeedBattLayer_Mesh", BuildSingleFeedBattLayerMesh());
             var battGroup = CreateSubRoot(p03.transform, "DynamicFeedBatt_Group");
             flowAnim.feedBattLayers = SpawnDynamicInstances(battGroup.transform, "FeedBatt", 7, battLayerMesh, _matCottonIvory);
@@ -895,7 +901,7 @@ namespace CNC.TrainAR.Editor
                 explodedOffset = new Vector3(-0.76f, 0.12f, 0f)
             });
 
-            // --- PART 04: HIGH-SPEED LICKER-IN (刺辊) + MOTE KNIVES + DYNAMIC SHEDDING IMPURITIES ---
+            // 高速刺辊
             var p04 = CreateSubRoot(root.transform, "04_LickerIn");
             AttachMesh(p04, "LickerIn_Static_Mesh", BuildLickerInStaticMesh(lickerCenter),
                 new[] { _matDarkMetal, _matFrameSlate, _matAccentOchre });
@@ -904,7 +910,7 @@ namespace CNC.TrainAR.Editor
                 new[] { _matCardClothing, _matDarkMetal, _matDrumSteel });
             animator.lickerIn = lickerRot.transform;
 
-            // 18 Dynamic Falling Seed-Hull / Leaf Impurity Motes beneath Licker-in mote knives!
+            // 十八个下落杂质颗粒
             Mesh moteMesh = SaveMeshAsset("ImpurityMote_Mesh", BuildImpurityMoteMesh());
             var moteGroup = CreateSubRoot(p04.transform, "DynamicImpurities_Group");
             flowAnim.impurityMotes = SpawnDynamicInstances(moteGroup.transform, "ImpurityMote", 18, moteMesh, _matImpurityMote);
@@ -919,7 +925,7 @@ namespace CNC.TrainAR.Editor
                 explodedOffset = new Vector3(-0.36f, -0.06f, -0.54f)
             });
 
-            // --- PART 05: MAIN CYLINDER / SWIFT + DYNAMIC STRETCHING CARDING FIBER STREAM ---
+            // 锡林和动态纤维
             var p05 = CreateSubRoot(root.transform, "05_MainCylinder");
             AttachMesh(p05, "MainCylinder_Undercasing", BuildMainCylinderUndercasingMesh(mainCenter),
                 new[] { _matFrameSlate, _matDarkMetal });
@@ -928,7 +934,7 @@ namespace CNC.TrainAR.Editor
                 new[] { _matCardClothing, _matFrameSlate, _matDrumSteel });
             animator.mainCylinder = mainRot.transform;
 
-            // 24 Dynamic Cotton Flocks transforming into Stretched Single Fibers around Main Cylinder & Flats!
+            // 二十四个参与形态转换的棉束
             Mesh tuftMesh = SaveMeshAsset("CardingTuft_Mesh", BuildCardingTuftMesh());
             var flockGroup = CreateSubRoot(p05.transform, "DynamicCardingFlocks_Group");
             flowAnim.cardingFlocks = SpawnDynamicInstances(flockGroup.transform, "CardingTuft", 24, tuftMesh, _matCottonIvory);
@@ -942,7 +948,7 @@ namespace CNC.TrainAR.Editor
                 explodedOffset = new Vector3(0f, 0.04f, -0.50f)
             });
 
-            // --- PART 06: REVOLVING FLAT TOPS (26块回转盖板 + 曲轨 + 星轮) ---
+            // 二十六块回转盖板
             var p06 = CreateSubRoot(root.transform, "06_RevolvingFlats");
             AttachMesh(p06, "Flats_TrackStructure", BuildFlatTrackStructureMesh(mainCenter),
                 new[] { _matFrameSlate, _matDarkMetal, _matAccentOchre });
@@ -955,7 +961,7 @@ namespace CNC.TrainAR.Editor
             AttachMesh(frontSprocket, "FlatSprocketFront_Mesh", BuildFlatSprocketPairMesh(), new[] { _matDarkMetal, _matDrumSteel });
             animator.flatSprocketFront = frontSprocket.transform;
 
-            // Build 1 shared Flat-Top Bar mesh and instantiate 26 bars around the closed loop!
+            // 共用一份盖板网格以减少重复资源
             Mesh flatBarMesh = SaveMeshAsset("FlatTopBar_Mesh", BuildSingleFlatBarMesh());
             var flatBarsRoot = CreateSubRoot(p06.transform, "FlatBars_Loop");
             var bars = new Transform[26];
@@ -984,7 +990,7 @@ namespace CNC.TrainAR.Editor
                 explodedOffset = new Vector3(0f, 0.56f, -0.18f)
             });
 
-            // --- PART 07: DOFFER + STRIPPING ROLLER + TRUMPET + FLOWING COTTON WEB ---
+            // 道夫与剥棉罗拉
             var p07 = CreateSubRoot(root.transform, "07_Doffer_Web");
             var dofferRot = CreatePivotChild(p07.transform, "Doffer_Drum_Rot", new Vector3(dofferCenter.x, dofferCenter.y, 0f));
             AttachMesh(dofferRot, "Doffer_Drum_Mesh", BuildDofferDrumMesh(),
@@ -1004,18 +1010,18 @@ namespace CNC.TrainAR.Editor
             AttachMesh(calLowRot, "CalenderRollerLow_Mesh", BuildSmoothRollerMesh(0.068f, 0.34f), new[] { _matDrumSteel, _matDarkMetal });
             animator.calenderLower = calLowRot.transform;
 
-            // Condenser Trumpet (flared warm ochre/copper horn) + Delivery Guide
+            // 集棉喇叭口
             AttachMesh(p07, "CondenserTrumpet_Mesh", BuildCondenserAndBracketsMesh(stripCenter, calenderUpCenter, calenderLowCenter),
                 new[] { _matAccentOchre, _matFrameSlate, _matDarkMetal });
 
-            // Flowing Carded Cotton Web + Sliver Rope leading up into Coiler!
+            // 流动棉网与棉条
             var webGo = AttachMesh(p07, "CottonWeb_Mesh", BuildCottonWebAndSliverMesh(dofferCenter, stripCenter, calenderUpCenter, coilerCenterXZ),
                 new[] { _matCottonWebAnimated, _matCottonIvory });
             animator.cottonWebRenderer = webGo.GetComponent<MeshRenderer>();
             flowAnim.cottonWebRenderer = animator.cottonWebRenderer;
             flowAnim.dofferCenterXY = dofferCenter;
 
-            // Dynamic traveling sliver fiber pulses along sliver arc + fault-mode nep defect beads on Doffer web!
+            // 沿条路移动的纤维标记
             Mesh pulseMesh = SaveMeshAsset("SliverPulseNode_Mesh", BuildSliverPulseNodeMesh());
             var pulseGroup = CreateSubRoot(p07.transform, "DynamicSliverFlow_Group");
             flowAnim.sliverFlowNodes = SpawnDynamicInstances(pulseGroup.transform, "SliverNode", 12, pulseMesh, _matCottonIvory);
@@ -1024,7 +1030,7 @@ namespace CNC.TrainAR.Editor
             var nepGroup = CreateSubRoot(p07.transform, "DynamicNepDefects_Group");
             flowAnim.nepDefectBeads = SpawnDynamicInstances(nepGroup.transform, "NepDefect", 10, nepMesh, _matNepDefect);
 
-            // Fault 3D Visual A: Bulging tangled cotton wad jamming the brass Condenser Trumpet & wrapping Calender Rollers!
+            // 故障 A 的缠结积棉
             var jamPivot = CreatePivotChild(p07.transform, "Fault_JamCottonClump", new Vector3(1.50f, 0.90f, -0.05f));
             AttachMesh(jamPivot, "FaultJamClump_Mesh", BuildJamCottonClumpMesh(), new[] { _matCottonIvory });
             jamPivot.SetActive(false);
@@ -1039,7 +1045,7 @@ namespace CNC.TrainAR.Editor
                 explodedOffset = new Vector3(0.46f, 0.02f, -0.50f)
             });
 
-            // --- PART 08: COILER HEAD & CUTAWAY SLIVER CAN WITH LIVE GROWING HELICAL COILS + COMPRESSING SPRING ---
+            // 圈条头和剖视条筒
             var p08 = CreateSubRoot(root.transform, "08_Coiler_SliverCan");
             AttachMesh(p08, "CoilerFrameAndCan_Mesh", BuildCoilerAndSliverCanMesh(coilerCenterXZ),
                 new[] { _matHousingIvory, _matAccentMustard, _matAccentSageCan, _matDrumSteel, _matCutawayHatch, _matFrameSlate });
@@ -1050,7 +1056,7 @@ namespace CNC.TrainAR.Editor
             flowAnim.coilerDisc = coilerDisc.transform;
             flowAnim.coilerCenterXZ = coilerCenterXZ;
 
-            // Moving Spring-Loaded Follower Disc + Visible Compressing Helical Steel Spring inside Cutaway Can!
+            // 活动托板与弹簧
             var followerObj = CreatePivotChild(p08.transform, "SliverFollowerPlate", new Vector3(coilerCenterXZ.x, 0.30f, coilerCenterXZ.y));
             AttachMesh(followerObj, "SliverFollowerPlate_Mesh", BuildSliverFollowerPlateMesh(), new[] { _matDrumSteel });
             flowAnim.sliverFollowerPlate = followerObj.transform;
@@ -1059,7 +1065,7 @@ namespace CNC.TrainAR.Editor
             AttachMesh(springObj, "CanInternalSpring_Mesh", BuildCanInternalSpringMesh(), new[] { _matDrumSteel });
             flowAnim.canInternalSpring = springObj.transform;
 
-            // 11 Progressively Stacking Helical Cotton Sliver Coils!
+            // 十一层螺旋棉条
             var coilsGroup = CreateSubRoot(p08.transform, "DynamicSliverCoils_Group");
             flowAnim.sliverCoilLayers = new Transform[11];
             for (int c = 0; c < 11; c++)
@@ -1075,12 +1081,12 @@ namespace CNC.TrainAR.Editor
                 flowAnim.sliverCoilLayers[c] = coilGo.transform;
             }
 
-            // Dynamic Falling Sliver Strand tracking the rotating eccentric brass Coiler Nozzle!
+            // 随偏心出口移动的下垂棉条
             var liveStrandObj = CreatePivotChild(p08.transform, "CoilerLiveStrand", new Vector3(coilerCenterXZ.x, 1.05f, coilerCenterXZ.y));
             AttachMesh(liveStrandObj, "CoilerLiveStrand_Mesh", BuildCoilerLiveStrandMesh(), new[] { _matCottonIvory });
             flowAnim.coilerLiveStrand = liveStrandObj.transform;
 
-            // Fault 3D Visual C: Bulging overflowing sliver mass erupting out of the sliver can rim & choking Coiler Nozzle!
+            // 故障 C 的满筒溢条
             var overflowPivot = CreatePivotChild(p08.transform, "Fault_CanOverflowMass", new Vector3(coilerCenterXZ.x, 1.07f, coilerCenterXZ.y));
             AttachMesh(overflowPivot, "FaultOverflowMass_Mesh", BuildCanOverflowMassMesh(), new[] { _matCottonIvory });
             overflowPivot.SetActive(false);
@@ -1095,12 +1101,12 @@ namespace CNC.TrainAR.Editor
                 explodedOffset = new Vector3(0.84f, 0.0f, -0.18f)
             });
 
-            // --- PART 09: CONTROL HMI CONSOLE, OVERHEAD SUCTION DUCT & LIVE 3-TIER SIGNAL BEACON ---
+            // 控制台与上部管路
             var p09 = CreateSubRoot(root.transform, "09_Console_Ducts");
             AttachMesh(p09, "ConsoleAndDucts_Mesh", BuildConsoleAndDuctsMesh(mainCenter),
                 new[] { _matHousingLightGray, _matFrameSlate, _matDarkMetal, _matHmiScreen, _matAccentMustard, _matBeaconGreen, _matBeaconAmber, _matBeaconRed });
 
-            // Dynamic HDR emissive signal lens sleeves (driven via MaterialPropertyBlock for Green Normal / Amber Warning / Red Alarm!)
+            // 动态发光灯罩
             Mesh lensMesh = SaveMeshAsset("BeaconLensOverlay_Mesh", BuildBeaconLensMesh());
             flowAnim.beaconGreenRenderer = SpawnBeaconLens(p09.transform, "Beacon_Green", new Vector3(0.54f, 2.31f, 0.38f), lensMesh, _matBeaconGreen);
             flowAnim.beaconAmberRenderer = SpawnBeaconLens(p09.transform, "Beacon_Amber", new Vector3(0.54f, 2.38f, 0.38f), lensMesh, _matBeaconAmber);
@@ -1126,7 +1132,7 @@ namespace CNC.TrainAR.Editor
                 explodedOffset = new Vector3(0.18f, 0.58f, -0.22f)
             });
 
-            // --- PART 10: SIDE DRIVE MOTOR, PULLEYS, GEARS & V-BELTS ---
+            // 侧驱电机与带轮
             var p10 = CreateSubRoot(root.transform, "10_DriveTrain");
             AttachMesh(p10, "DriveTrain_Static_Mesh", BuildDriveTrainMesh(lickerCenter, mainCenter, dofferCenter),
                 new[] { _matFrameSlate, _matDarkMetal, _matDrumSteel, _matBeltCharcoal, _matAccentOchre });
@@ -1142,18 +1148,18 @@ namespace CNC.TrainAR.Editor
                 explodedOffset = new Vector3(0f, 0.0f, 0.76f)
             });
 
-            // Position all 26 flat-top bars & dynamic cotton materials right away so Prefabs & EditMode look immediately alive!
+            // 定位全部盖板和物料部件
             animator.CacheInitialTransforms();
             animator.BuildFlatTrackLut();
             animator.ApplyViewModeImmediate(TrainARViewMode.Cutaway);
             flowAnim.ApplyAllImmediate(0.68f, 0.35f);
 
-            // 1. Save TrainAR Stylized Prefab (preserves original stylized ink-outline look)
+            // 先保存教学风格预制体
             switcher.activeStyle = VisualRenderStyle.TrainARStylized;
             root.name = "ST03_CardingMachine_TrainAR";
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
 
-            // 2. Apply 100% native URP/Lit Realistic Smart-Factory PBR materials and save Realistic Prefab!
+            // 再替换为写实材质并独立保存
             switcher.ApplyStyle(VisualRenderStyle.RealisticPBR);
             root.name = "ST03_CardingMachine_RealisticPBR";
             GameObject realisticPrefab = PrefabUtility.SaveAsPrefabAsset(root, RealisticPrefabPath);
@@ -1189,7 +1195,7 @@ namespace CNC.TrainAR.Editor
             mr.shadowCastingMode = ShadowCastingMode.On;
             mr.receiveShadows = true;
 
-            // Add clean BoxCollider fitted to mesh bounds so 3D mouse hover & click picking work accurately!
+            // 按网格包围盒拟合拾取碰撞体
             var bc = go.AddComponent<BoxCollider>();
             bc.center = saved.bounds.center;
             bc.size = Vector3.Max(saved.bounds.size, new Vector3(0.05f, 0.05f, 0.05f));
@@ -1222,66 +1228,64 @@ namespace CNC.TrainAR.Editor
             return mesh;
         }
 
-        // =========================================================================
-        // MESH BUILDERS FOR EACH SUB-ASSEMBLY
-        // =========================================================================
+        // 装配体网格生成
 
-        // Submeshes: 0=FrameSlate, 1=DarkMetal, 2=BeltCharcoal (rubber feet), 3=CutawayHatch
+        // 底架与深色金属按子网格区分
         private static Mesh BuildBaseFrameMesh(Vector2 lickerC, Vector2 mainC, Vector2 dofferC)
         {
             var mk = new TrainAR_MeshKit();
 
-            // 6 heavy rubberized leveling feet sitting cleanly on Y = 0.00!
+            // 六个橡胶调平脚
             float[] footXs = { -1.52f, -0.35f, 0.85f, 1.48f };
             float[] footZs = { -0.58f, 0.58f };
             foreach (float fx in footXs)
             {
                 foreach (float fz in footZs)
                 {
-                    if (fx > 1.3f && Mathf.Abs(fz) > 0.5f) { /* keep front narrow plinth feet */ }
+                    if (fx > 1.3f && Mathf.Abs(fz) > 0.5f) { /* 保留前侧窄底座的支脚 */ }
                     mk.AddBeveledCylinder(new Vector3(fx, 0.035f, fz), 0.085f, 0.07f, 18, 0.012f, null, 2);
                     mk.AddBeveledCylinder(new Vector3(fx, 0.09f, fz), 0.062f, 0.05f, 14, 0.008f, null, 1);
                 }
             }
 
-            // Main cast-iron heavy machine plinth (Y = 0.11..0.35)
+            // 铸铁床身
             mk.AddBeveledBox(new Vector3(-0.08f, 0.23f, 0f), new Vector3(3.32f, 0.24f, 1.30f), 0.025f, null, 0, 0.78f, 0.98f);
 
-            // Recessed front structural bays & ribs along plinth (-Z front face)
-            for (int i = 0; i < 4; i++)
+            // 前部四处对称凹槽
+            float[] bayXs = { -1.30f, -0.64f, 0.56f, 1.22f };
+            for (int i = 0; i < bayXs.Length; i++)
             {
-                float rx = -1.25f + i * 0.82f;
-                mk.AddBeveledBox(new Vector3(rx, 0.23f, -0.65f), new Vector3(0.56f, 0.14f, 0.04f), 0.01f, null, 1, 0.72f, 0.92f);
+                mk.AddBeveledBox(new Vector3(bayXs[i], 0.23f, -0.652f), new Vector3(0.48f, 0.14f, 0.036f), 0.008f, null, 1, 0.72f, 0.92f);
             }
 
-            // Side vertical structural cheek rails (Back wall structural columns at Z = +0.56)
-            mk.AddBeveledBox(new Vector3(-0.04f, 0.62f, 0.56f), new Vector3(2.96f, 0.56f, 0.12f), 0.018f, null, 0, 0.80f, 0.96f);
+            // 侧面竖向加强轨
+            mk.AddBeveledBox(new Vector3(-0.04f, 0.536f, 0.546f), new Vector3(2.92f, 0.368f, 0.096f), 0.014f, null, 0, 0.80f, 0.96f);
 
-            // Front lower cutaway frame rail (low enough so Main Cylinder + Licker-in + Doffer are fully visible!)
-            mk.AddBeveledBox(new Vector3(-0.04f, 0.42f, -0.56f), new Vector3(2.96f, 0.18f, 0.12f), 0.016f, null, 0, 0.82f, 0.98f);
+            // 剖面下横梁
+            mk.AddBeveledBox(new Vector3(0.04f, 0.424f, -0.544f), new Vector3(2.34f, 0.144f, 0.100f), 0.012f, null, 0, 0.82f, 0.98f);
 
-            // Pillow-block bearing pedestals on front (+Z = 0.56) and rear (-Z = -0.56) rails supporting the 3 drums!
-            AddBearingPedestal(mk, lickerC, 0.55f, 0.11f, 0.35f, 0, 1);
-            AddBearingPedestal(mk, lickerC, -0.55f, 0.11f, 0.35f, 0, 1);
+            // 立式轴承座
+            AddBearingPedestal(mk, lickerC,  0.546f, 0.11f, 0.718f, 0, 1);
+            AddBearingPedestal(mk, lickerC, -0.544f, 0.11f, 0.494f, 0, 1);
 
-            AddBearingPedestal(mk, mainC, 0.56f, 0.16f, 0.35f, 0, 1);
-            AddBearingPedestal(mk, mainC, -0.56f, 0.16f, 0.35f, 0, 1);
+            AddBearingPedestal(mk, mainC,  0.546f, 0.16f, 0.718f, 0, 1);
+            AddBearingPedestal(mk, mainC, -0.544f, 0.16f, 0.494f, 0, 1);
 
-            AddBearingPedestal(mk, dofferC, 0.55f, 0.13f, 0.35f, 0, 1);
-            AddBearingPedestal(mk, dofferC, -0.55f, 0.13f, 0.35f, 0, 1);
+            AddBearingPedestal(mk, dofferC,  0.546f, 0.13f, 0.718f, 0, 1);
+            AddBearingPedestal(mk, dofferC, -0.544f, 0.13f, 0.494f, 0, 1);
 
-            // Front delivery pedestal bridge supporting condenser & calender rollers
-            mk.AddBeveledBox(new Vector3(1.52f, 0.54f, -0.34f), new Vector3(0.32f, 0.42f, 0.10f), 0.014f, null, 0, 0.80f, 0.96f);
-            mk.AddBeveledBox(new Vector3(1.52f, 0.54f, 0.34f), new Vector3(0.32f, 0.42f, 0.10f), 0.014f, null, 0, 0.80f, 0.96f);
+            // 前端输出支架
+            mk.AddBeveledBox(new Vector3(1.52f, 0.54f, -0.34f), new Vector3(0.32f, 0.376f, 0.10f), 0.014f, null, 0, 0.80f, 0.96f);
+            mk.AddBeveledBox(new Vector3(1.52f, 0.54f, 0.34f), new Vector3(0.32f, 0.376f, 0.10f), 0.014f, null, 0, 0.80f, 0.96f);
 
-            // Brushed stainless steel machine serial/spec nameplate mounted on front center plinth (-Z = -0.665)
-            mk.AddBeveledBox(new Vector3(-0.04f, 0.23f, -0.662f), new Vector3(0.30f, 0.10f, 0.018f), 0.004f, null, 3, 0.92f, 1.0f);
-            // 4 corner rivets on nameplate
-            float[] rxOffsets = { -0.125f, 0.125f };
+            // 拉丝钢设备铭牌
+            mk.AddBeveledBox(new Vector3(-0.04f, 0.23f, -0.664f), new Vector3(0.32f, 0.10f, 0.024f), 0.004f, null, 3, 0.92f, 1.0f);
+            // 铭牌四角铆钉
+            float[] rxOffsets = { -0.135f, 0.135f };
             float[] ryOffsets = { -0.032f, 0.032f };
             foreach (float rx in rxOffsets)
                 foreach (float ry in ryOffsets)
-                    mk.AddBeveledCylinder(new Vector3(-0.04f + rx, 0.23f + ry, -0.673f), 0.007f, 0.010f, 6, 0.002f, Quaternion.Euler(90f, 0f, 0f), 1);
+                    mk.AddBeveledCylinder(new Vector3(-0.04f + rx, 0.23f + ry, -0.678f), 0.007f, 0.010f, 6, 0.002f, Quaternion.Euler(90f, 0f, 0f), 1);
 
             return mk.BuildMesh("BaseFrame_Mesh", 36f);
         }
@@ -1289,35 +1293,34 @@ namespace CNC.TrainAR.Editor
         private static void AddBearingPedestal(TrainAR_MeshKit mk, Vector2 centerXY, float zPos, float outerR, float baseY, int colSub, int capSub)
         {
             float legH = Mathf.Max(0.12f, centerXY.y - baseY);
-            // Tapered pedestal pillar rising from base rail to bearing centerline
+            // 渐缩支撑柱
             mk.AddBeveledBox(new Vector3(centerXY.x, baseY + legH * 0.5f, zPos),
-                new Vector3(outerR * 1.45f, legH, 0.11f), 0.012f, null, colSub, 0.80f, 0.96f);
-            // Circular pillow-block bearing housing + bolted split cap
+                new Vector3(outerR * 1.45f, legH, 0.092f), 0.010f, null, colSub, 0.80f, 0.96f);
+            // 圆形轴承座
             Quaternion axisZ = Quaternion.Euler(90f, 0f, 0f);
-            mk.AddBeveledCylinder(new Vector3(centerXY.x, centerXY.y, zPos), outerR, 0.135f, 24, 0.012f, axisZ, capSub);
+            mk.AddBeveledCylinder(new Vector3(centerXY.x, centerXY.y, zPos), outerR, 0.125f, 24, 0.012f, axisZ, capSub);
             mk.AddBeveledBox(new Vector3(centerXY.x, centerXY.y + outerR * 0.72f, zPos),
-                new Vector3(outerR * 2.15f, outerR * 0.44f, 0.115f), 0.008f, null, capSub, 0.85f, 1.0f);
+                new Vector3(outerR * 2.15f, outerR * 0.44f, 0.108f), 0.008f, null, capSub, 0.85f, 1.0f);
 
-            // Realistic stainless hex clamping bolts on left/right ears of bearing cap (submesh 3)
+            // 六角夹紧螺栓
             float boltOff = outerR * 0.86f;
             float boltY = centerXY.y + outerR * 0.98f;
             mk.AddBeveledCylinder(new Vector3(centerXY.x - boltOff, boltY, zPos), 0.016f, 0.026f, 6, 0.003f, null, 3);
             mk.AddBeveledCylinder(new Vector3(centerXY.x + boltOff, boltY, zPos), 0.016f, 0.026f, 6, 0.003f, null, 3);
-            // Machined brass top lubricator / grease cup right on top of bearing cap (submesh 4)
+            // 顶部黄铜油嘴
             mk.AddBeveledCylinder(new Vector3(centerXY.x, centerXY.y + outerR * 1.06f, zPos), 0.014f, 0.034f, 10, 0.003f, null, 4);
         }
 
-        // Submeshes: 0=HousingIvory, 1=CutawayHatch, 2=ChamberInterior, 3=AccentMustard, 4=HousingLightGray
+        // 壳体底色与剖面纹理分槽
         private static Mesh BuildCutawayHousingMesh(Vector2 mainC)
         {
             var mk = new TrainAR_MeshKit();
 
-            // 1. Sculpted solid rear enclosure wall (Z = +0.51 .. +0.63) matching iconic carding silhouette!
-            // Back side (+Z) = HousingIvory (0), Inner chamber face (-Z facing drums) = ChamberInterior (2)
+            // 后侧实体外壳
             Vector2[] backSilhouette = new Vector2[]
             {
-                new Vector2(-1.62f, 0.34f),
-                new Vector2( 1.56f, 0.34f),
+                new Vector2(-1.62f, 0.354f),
+                new Vector2( 1.56f, 0.354f),
                 new Vector2( 1.56f, 1.26f),
                 new Vector2( 1.18f, 1.38f),
                 new Vector2( 0.82f, 1.48f),
@@ -1330,14 +1333,13 @@ namespace CNC.TrainAR.Editor
                 new Vector2(-1.22f, 1.98f),
                 new Vector2(-1.62f, 1.98f),
             };
-            mk.AddExtrudedPolygonXY(backSilhouette, 0.51f, 0.63f, sideSubmesh: 0, frontCapSubmesh: 0, backCapSubmesh: 2, ao: 0.90f, uvScale: 0.65f);
+            mk.AddExtrudedPolygonXY(backSilhouette, 0.605f, 0.665f, sideSubmesh: 0, frontCapSubmesh: 0, backCapSubmesh: 2, ao: 0.90f, uvScale: 0.65f);
 
-            // Outer recessed decorative panel lines on rear exterior (+Z = +0.645)
-            mk.AddBeveledBox(new Vector3(-0.04f, 1.24f, 0.645f), new Vector3(1.38f, 1.32f, 0.03f), 0.012f, null, 4, 0.86f, 0.98f);
-            mk.AddBeveledBox(new Vector3(1.06f, 0.88f, 0.645f), new Vector3(0.64f, 0.82f, 0.03f), 0.012f, null, 4, 0.86f, 0.98f);
+            // 外侧内凹面板线
+            mk.AddBeveledBox(new Vector3(-0.04f, 1.24f, 0.680f), new Vector3(1.38f, 1.32f, 0.026f), 0.010f, null, 4, 0.86f, 0.98f);
+            mk.AddBeveledBox(new Vector3(1.06f, 0.88f, 0.680f), new Vector3(0.64f, 0.82f, 0.026f), 0.010f, null, 4, 0.86f, 0.98f);
 
-            // 2. Top Arched Cutaway Hood Shell (thick double-walled arch spanning Z = -0.22 .. +0.63!)
-            // Front sliced edge at Z = -0.22 shows crisp 45° architectural cross-section hatching (Submesh 1)!
+            // 顶部拱形剖视罩
             Vector2[] topArchProfile = new Vector2[]
             {
                 new Vector2(-0.96f, 1.34f),
@@ -1356,67 +1358,66 @@ namespace CNC.TrainAR.Editor
                 new Vector2(-0.56f, 2.14f),
                 new Vector2(-0.84f, 2.00f),
             };
-            mk.AddExtrudedPolygonXY(topArchProfile, -0.22f, 0.63f, sideSubmesh: 0, frontCapSubmesh: 0, backCapSubmesh: 1, ao: 0.95f, uvScale: 0.9f);
+            mk.AddExtrudedPolygonXY(topArchProfile, -0.22f, 0.602f, sideSubmesh: 0, frontCapSubmesh: 0, backCapSubmesh: 1, ao: 0.95f, uvScale: 0.9f);
 
-            // 3. Signature Warm Mustard-Yellow Crown Trim Band (directly echoing TrainAR Coffee maker!)
+            // 顶部装饰带
             Vector2[] mustardCrown = new Vector2[]
             {
-                new Vector2(-0.84f, 2.00f),
-                new Vector2(-0.56f, 2.14f),
-                new Vector2( 0.42f, 2.14f),
-                new Vector2( 0.70f, 2.00f),
-                new Vector2( 0.68f, 2.07f),
-                new Vector2( 0.44f, 2.20f),
-                new Vector2(-0.58f, 2.20f),
-                new Vector2(-0.82f, 2.07f),
+                new Vector2(-0.84f, 2.004f),
+                new Vector2(-0.56f, 2.144f),
+                new Vector2( 0.42f, 2.144f),
+                new Vector2( 0.70f, 2.004f),
+                new Vector2( 0.68f, 2.074f),
+                new Vector2( 0.44f, 2.204f),
+                new Vector2(-0.58f, 2.204f),
+                new Vector2(-0.82f, 2.074f),
             };
-            mk.AddExtrudedPolygonXY(mustardCrown, -0.23f, 0.64f, sideSubmesh: 3, frontCapSubmesh: 3, backCapSubmesh: 3, ao: 0.98f, uvScale: 1.0f);
+            mk.AddExtrudedPolygonXY(mustardCrown, -0.23f, 0.672f, sideSubmesh: 3, frontCapSubmesh: 3, backCapSubmesh: 3, ao: 0.98f, uvScale: 1.0f);
 
-            // 4. Sculpted Front Architectural Cutaway Framing Cheeks (at Z = -0.62 .. -0.51)
-            // Left framing pillar (leaves wide vertical window from X=-1.52..-1.24 so fluffy cotton batt shines clearly!)
+            // 正面剖切边框
             Vector2[] leftOuterPost = new Vector2[]
             {
-                new Vector2(-1.62f, 0.346f),
-                new Vector2(-1.14f, 0.346f),
+                new Vector2(-1.62f, 0.354f),
+                new Vector2(-1.14f, 0.354f),
                 new Vector2(-1.14f, 0.74f),
                 new Vector2(-1.52f, 0.74f),
                 new Vector2(-1.52f, 1.98f),
                 new Vector2(-1.62f, 1.98f),
             };
-            mk.AddExtrudedPolygonXY(leftOuterPost, -0.62f, -0.51f, sideSubmesh: 1, frontCapSubmesh: 2, backCapSubmesh: 0, ao: 0.94f, uvScale: 0.85f);
+            mk.AddExtrudedPolygonXY(leftOuterPost, -0.620f, -0.510f, sideSubmesh: 1, frontCapSubmesh: 2, backCapSubmesh: 0, ao: 0.94f, uvScale: 0.85f);
 
-            // Right cutaway delivery nose framing the condenser/calender zone:
+            // 右侧输出端外框
             Vector2[] rightCutCheek = new Vector2[]
             {
-                new Vector2(1.22f, 0.346f),
-                new Vector2(1.56f, 0.346f),
+                new Vector2(1.22f, 0.354f),
+                new Vector2(1.56f, 0.354f),
                 new Vector2(1.56f, 0.74f),
                 new Vector2(1.36f, 0.68f),
                 new Vector2(1.22f, 0.56f),
             };
-            mk.AddExtrudedPolygonXY(rightCutCheek, -0.62f, -0.51f, sideSubmesh: 1, frontCapSubmesh: 2, backCapSubmesh: 0, ao: 0.92f, uvScale: 0.85f);
+            mk.AddExtrudedPolygonXY(rightCutCheek, -0.620f, -0.510f, sideSubmesh: 1, frontCapSubmesh: 2, backCapSubmesh: 0, ao: 0.92f, uvScale: 0.85f);
 
-            // Lower front cutaway sill strip (clean 45° hatched cross-section edge running along the bottom window lip, zero overlap!)
-            mk.AddBeveledBox(new Vector3(0.04f, 0.415f, -0.565f), new Vector3(2.352f, 0.136f, 0.104f), 0.012f, null, 1, 0.85f, 0.98f);
+            // 前侧下边条
+            mk.AddBeveledBox(new Vector3(0.04f, 0.394f, -0.614f), new Vector3(2.350f, 0.080f, 0.024f), 0.006f, null, 1, 0.85f, 0.98f);
 
-            // Left end wall closing the rear feed chute cleanly (-X = -1.62)
-            mk.AddBeveledBox(new Vector3(-1.61f, 1.16f, 0.02f), new Vector3(0.09f, 1.64f, 1.24f), 0.018f, null, 0, 0.86f, 0.98f);
+            // 左端封板
+            mk.AddBeveledBox(new Vector3(-1.588f, 1.164f, 0.048f), new Vector3(0.064f, 1.616f, 1.106f), 0.014f, null, 0, 0.86f, 0.98f);
 
-            // Front-right end nose housing wall (+X = 1.56, partial with opening for cotton web!)
-            mk.AddBeveledBox(new Vector3(1.54f, 0.54f, 0.02f), new Vector3(0.09f, 0.40f, 1.24f), 0.016f, null, 0, 0.85f, 0.96f);
+            // 右前端头外壁
+            mk.AddBeveledBox(new Vector3(1.515f, 0.544f, 0.048f), new Vector3(0.090f, 0.376f, 1.106f), 0.014f, null, 0, 0.85f, 0.96f);
 
-            // Curved warm-gray inner safety baffle behind main cylinder (adds Four-Stroke Engine depth!)
-            mk.AddCurvedArchShellXY(mainC, 0.67f, 0.71f, 150f, 225f, 16, 0.45f, 0.51f, 2, 1, 2, 0.75f);
+            // 后方弧形挡板
+            mk.AddCurvedArchShellXY(mainC, 0.67f, 0.71f, 150f, 225f, 16, 0.50f, 0.595f, 2, 1, 2, 0.75f);
 
             return mk.BuildMesh("CutawayHousing_Mesh", 36f);
         }
 
-        // Submeshes: 0=HousingIvory, 1=HousingLightGray, 2=AccentMustard, 3=DarkMetal
+        // 按深浅区分外壳材质槽
         private static Mesh BuildSolidFrontCoverMesh()
         {
             var mk = new TrainAR_MeshKit();
 
-            // Full seamless front enclosure door covering the ENTIRE cutaway opening (sits cleanly at Z = -0.655 .. -0.555 -> zero Z-fighting!)
+            // 完整前门
             Vector2[] frontDoorPoly = new Vector2[]
             {
                 new Vector2(-1.625f, 0.355f),
@@ -1432,9 +1433,9 @@ namespace CNC.TrainAR.Editor
                 new Vector2(-1.20f, 1.98f),
                 new Vector2(-1.625f, 1.98f),
             };
-            mk.AddExtrudedPolygonXY(frontDoorPoly, -0.655f, -0.555f, sideSubmesh: 0, frontCapSubmesh: 1, backCapSubmesh: 0, ao: 0.95f, uvScale: 0.7f);
+            mk.AddExtrudedPolygonXY(frontDoorPoly, -0.668f, -0.630f, sideSubmesh: 0, frontCapSubmesh: 1, backCapSubmesh: 0, ao: 0.95f, uvScale: 0.7f);
 
-            // Full stepped roof closure spanning Z = -0.655 .. -0.22 (completely seals both shoulders & top arch!)
+            // 阶梯式顶盖
             Vector2[] frontRoof = new Vector2[]
             {
                 new Vector2(-0.96f, 1.34f),
@@ -1453,56 +1454,56 @@ namespace CNC.TrainAR.Editor
                 new Vector2(-0.56f, 2.14f),
                 new Vector2(-0.84f, 2.00f),
             };
-            mk.AddExtrudedPolygonXY(frontRoof, -0.655f, -0.22f, sideSubmesh: 0, frontCapSubmesh: 1, backCapSubmesh: 0, ao: 0.96f);
+            mk.AddExtrudedPolygonXY(frontRoof, -0.668f, -0.222f, sideSubmesh: 0, frontCapSubmesh: 1, backCapSubmesh: 0, ao: 0.96f);
 
-            // Continuation of mustard crown strip all the way to front edge
+            // 延续顶部黄色饰条
             Vector2[] mustardFront = new Vector2[]
             {
-                new Vector2(-0.84f, 2.00f),
-                new Vector2(-0.56f, 2.14f),
-                new Vector2( 0.42f, 2.14f),
-                new Vector2( 0.70f, 2.00f),
-                new Vector2( 0.68f, 2.07f),
-                new Vector2( 0.44f, 2.20f),
-                new Vector2(-0.58f, 2.20f),
-                new Vector2(-0.82f, 2.07f),
+                new Vector2(-0.84f, 2.004f),
+                new Vector2(-0.56f, 2.144f),
+                new Vector2( 0.42f, 2.144f),
+                new Vector2( 0.70f, 2.004f),
+                new Vector2( 0.68f, 2.074f),
+                new Vector2( 0.44f, 2.204f),
+                new Vector2(-0.58f, 2.204f),
+                new Vector2(-0.82f, 2.074f),
             };
-            mk.AddExtrudedPolygonXY(mustardFront, -0.66f, -0.23f, sideSubmesh: 2, frontCapSubmesh: 2, backCapSubmesh: 2, ao: 0.98f);
+            mk.AddExtrudedPolygonXY(mustardFront, -0.672f, -0.232f, sideSubmesh: 2, frontCapSubmesh: 2, backCapSubmesh: 2, ao: 0.98f);
 
-            // Stylized service access door panels & handles on front cover (-Z = -0.675)
-            mk.AddBeveledBox(new Vector3(-0.04f, 1.18f, -0.672f), new Vector3(1.22f, 1.06f, 0.032f), 0.015f, null, 1, 0.90f, 1.0f);
-            mk.AddBeveledBox(new Vector3(0.96f, 0.92f, -0.672f), new Vector3(0.56f, 0.68f, 0.032f), 0.014f, null, 1, 0.90f, 1.0f);
-            // Feed tower inspection panel
-            mk.AddBeveledBox(new Vector3(-1.41f, 1.38f, -0.672f), new Vector3(0.28f, 0.84f, 0.030f), 0.012f, null, 1, 0.90f, 1.0f);
-            // Door handles + industrial hinges + cooling vent louvers on front solid cover
-            mk.AddBeveledBox(new Vector3(0.46f, 1.18f, -0.702f), new Vector3(0.036f, 0.22f, 0.04f), 0.008f, null, 3);
-            mk.AddBeveledBox(new Vector3(1.16f, 0.92f, -0.702f), new Vector3(0.036f, 0.18f, 0.04f), 0.008f, null, 3);
-            // Heavy-duty vertical door hinges on left side of main door
-            mk.AddBeveledCylinder(new Vector3(-0.65f, 1.52f, -0.688f), 0.016f, 0.09f, 12, 0.003f, null, 3);
-            mk.AddBeveledCylinder(new Vector3(-0.65f, 0.84f, -0.688f), 0.016f, 0.09f, 12, 0.003f, null, 3);
-            // Recessed cooling vent louvers on main door lower corner
+            // 检修门及连接件
+            mk.AddBeveledBox(new Vector3(-0.04f, 1.18f, -0.685f), new Vector3(1.22f, 1.06f, 0.028f), 0.012f, null, 1, 0.90f, 1.0f);
+            mk.AddBeveledBox(new Vector3(0.96f, 0.92f, -0.685f), new Vector3(0.56f, 0.68f, 0.028f), 0.012f, null, 1, 0.90f, 1.0f);
+            // 喂棉塔检视板
+            mk.AddBeveledBox(new Vector3(-1.41f, 1.38f, -0.685f), new Vector3(0.28f, 0.84f, 0.026f), 0.010f, null, 1, 0.90f, 1.0f);
+            // 门把与铰链
+            mk.AddBeveledBox(new Vector3(0.46f, 1.18f, -0.714f), new Vector3(0.036f, 0.22f, 0.04f), 0.008f, null, 3);
+            mk.AddBeveledBox(new Vector3(1.16f, 0.92f, -0.714f), new Vector3(0.036f, 0.18f, 0.04f), 0.008f, null, 3);
+            // 左侧重型竖铰链
+            mk.AddBeveledCylinder(new Vector3(-0.65f, 1.52f, -0.700f), 0.016f, 0.09f, 12, 0.003f, null, 3);
+            mk.AddBeveledCylinder(new Vector3(-0.65f, 0.84f, -0.700f), 0.016f, 0.09f, 12, 0.003f, null, 3);
+            // 主门散热百叶
             for (int lv = 0; lv < 5; lv++)
-                mk.AddBeveledBox(new Vector3(-0.34f, 0.80f + lv * 0.045f, -0.690f), new Vector3(0.36f, 0.018f, 0.016f), 0.003f, null, 3);
+                mk.AddBeveledBox(new Vector3(-0.34f, 0.80f + lv * 0.045f, -0.702f), new Vector3(0.36f, 0.018f, 0.016f), 0.003f, null, 3);
 
             return mk.BuildMesh("SolidFrontCover_Mesh", 36f);
         }
 
-        // Submeshes: 0=HousingLightGray, 1=CutawayHatch, 2=AccentMustard, 3=CottonIvory, 4=DarkMetal
+        // 浅灰壳体及剖面材质
         private static Mesh BuildFeedChuteStaticMesh()
         {
             var mk = new TrainAR_MeshKit();
 
-            // Cutaway Feed Chute trunk walls (back +Z, left -X, right +X partial — wide open on -Z front so fluffy cotton batt is 100% visible!)
-            mk.AddBeveledBox(new Vector3(-1.39f, 1.48f, 0.48f), new Vector3(0.42f, 1.08f, 0.06f), 0.01f, null, 0, 0.85f, 0.98f);
-            mk.AddBeveledBox(new Vector3(-1.58f, 1.48f, 0.00f), new Vector3(0.06f, 1.08f, 1.02f), 0.01f, null, 0, 0.86f, 0.98f);
-            // Right partition wall recessed cleanly behind front opening (Z = +0.02..+0.48) with 45° cutaway face at Z = +0.02!
+            // 喂棉箱后壁与侧面
+            mk.AddBeveledBox(new Vector3(-1.39f, 1.48f, 0.48f), new Vector3(0.38f, 1.08f, 0.05f), 0.01f, null, 0, 0.85f, 0.98f);
+            mk.AddBeveledBox(new Vector3(-1.528f, 1.48f, 0.00f), new Vector3(0.044f, 1.06f, 0.98f), 0.008f, null, 0, 0.86f, 0.98f);
+            // 右侧内收隔板
             mk.AddBeveledBox(new Vector3(-1.19f, 1.54f, 0.24f), new Vector3(0.06f, 0.92f, 0.48f), 0.008f, null, 1, 0.85f, 0.98f);
 
-            // Top flared feed hopper + mustard trim collar
+            // 上部扩口料斗及饰边
             mk.AddBeveledBox(new Vector3(-1.39f, 2.04f, 0.0f), new Vector3(0.56f, 0.12f, 1.18f), 0.02f, null, 0, 0.90f, 1.0f);
             mk.AddBeveledBox(new Vector3(-1.39f, 2.13f, 0.0f), new Vector3(0.58f, 0.06f, 1.20f), 0.014f, null, 2, 0.94f, 1.0f);
 
-            // Contoured steel Feed Plate (给棉板) guiding cotton from chute bottom into Licker-in!
+            // 弧形给棉板引导棉层
             Vector2[] feedPlate = new Vector2[]
             {
                 new Vector2(-1.56f, 0.78f),
@@ -1514,8 +1515,7 @@ namespace CNC.TrainAR.Editor
             };
             mk.AddExtrudedPolygonXY(feedPlate, -0.47f, 0.47f, sideSubmesh: 4, frontCapSubmesh: 4, backCapSubmesh: 4, ao: 0.88f);
 
-            // Note: Stacked raw cotton batt pillows are now 7 individual dynamically descending child layers (FeedBatt_00..06)!
-            // Horizontal cotton lap tongue feeding smoothly under the feed roller toward Licker-in!
+            // 堆叠棉层独立生成，便于运行时移动
             Vector2[] lapPath = new Vector2[]
             {
                 new Vector2(-1.42f, 1.00f),
@@ -1529,7 +1529,7 @@ namespace CNC.TrainAR.Editor
             return mk.BuildMesh("FeedChute_Mesh", 40f);
         }
 
-        // Submeshes: 0=DrumSteel, 1=DarkMetal
+        // 滚筒钢与暗色金属
         private static Mesh BuildFlutedRollerMesh(float radius, float length, int flutes)
         {
             var mk = new TrainAR_MeshKit();
@@ -1547,12 +1547,12 @@ namespace CNC.TrainAR.Editor
             return mk.BuildMesh("SmoothRoller_Mesh", 36f);
         }
 
-        // Submeshes: 0=DarkMetal, 1=FrameSlate, 2=AccentOchre
+        // 深色金属与机架
         private static Mesh BuildLickerInStaticMesh(Vector2 lickerC)
         {
             var mk = new TrainAR_MeshKit();
 
-            // Two crisp angled Mote Knives (除尘刀) under Licker-in!
+            // 刺辊下方两把倾斜除尘刀
             for (int k = 0; k < 2; k++)
             {
                 float ang = (-132f + k * 24f) * Mathf.Deg2Rad;
@@ -1561,16 +1561,16 @@ namespace CNC.TrainAR.Editor
                     Quaternion.Euler(0f, 0f, -35f + k * 22f), 2, 0.85f, 1.0f);
             }
 
-            // Curved Licker-in Undercasing grid (刺辊漏底)
+            // 弧形刺辊漏底
             mk.AddCurvedArchShellXY(lickerC, 0.24f, 0.275f, 232f, 326f, 14, -0.47f, 0.47f, 1, 0, 0, 0.80f);
 
-            // Trash drop collector tray sitting low under mote knives (leaving wide open cutaway air gap Y=0.47..0.74 for falling seed-hull motes!)
+            // 下方落杂盘
             mk.AddBeveledBox(new Vector3(lickerC.x - 0.06f, 0.405f, 0f), new Vector3(0.40f, 0.13f, 0.90f), 0.012f, null, 1, 0.72f, 0.90f);
 
             return mk.BuildMesh("LickerIn_Static_Mesh", 36f);
         }
 
-        // Submeshes: 0=CardClothing, 1=DarkMetal, 2=DrumSteel
+        // 针布与暗色金属
         private static Mesh BuildLickerInDrumMesh()
         {
             var mk = new TrainAR_MeshKit();
@@ -1580,13 +1580,13 @@ namespace CNC.TrainAR.Editor
             return mk.BuildMesh("LickerIn_Drum_Mesh", 38f);
         }
 
-        // Submeshes: 0=FrameSlate, 1=DarkMetal
+        // 机架与暗色金属
         private static Mesh BuildMainCylinderUndercasingMesh(Vector2 mainC)
         {
             var mk = new TrainAR_MeshKit();
-            // Sleek curved grid screen hugging the underside of the Main Cylinder
+            // 贴近滚筒底部的弧形网板
             mk.AddCurvedArchShellXY(mainC, 0.642f, 0.678f, 214f, 326f, 24, -0.47f, 0.47f, 0, 1, 1, 0.78f);
-            // Cross ribs underneath for rich structural detail
+            // 底部横筋
             for (int i = 0; i < 5; i++)
             {
                 float ang = Mathf.Lerp(226f, 314f, i / 4f) * Mathf.Deg2Rad;
@@ -1597,7 +1597,7 @@ namespace CNC.TrainAR.Editor
             return mk.BuildMesh("MainCylinder_Undercasing", 36f);
         }
 
-        // Submeshes: 0=CardClothing, 1=FrameSlate (spoked cast-iron web), 2=DrumSteel (shaft & bolts)
+        // 针布与机架分槽
         private static Mesh BuildMainCylinderDrumMesh()
         {
             var mk = new TrainAR_MeshKit();
@@ -1607,20 +1607,20 @@ namespace CNC.TrainAR.Editor
             return mk.BuildMesh("MainCylinder_Drum_Mesh", 38f);
         }
 
-        // Submeshes: 0=FrameSlate, 1=DarkMetal, 2=AccentOchre
+        // 框架与暗色金属
         private static Mesh BuildFlatTrackStructureMesh(Vector2 mainC)
         {
             var mk = new TrainAR_MeshKit();
 
-            // Twin curved Flexible Bends (曲轨) flanking Main Cylinder at Z = -0.50 & +0.50
+            // 两侧盖板曲轨
             mk.AddCurvedArchShellXY(mainC, 0.645f, 0.708f, 36f, 144f, 26, -0.525f, -0.482f, 0, 0, 1, 0.85f);
             mk.AddCurvedArchShellXY(mainC, 0.645f, 0.708f, 36f, 144f, 26,  0.482f,  0.525f, 0, 0, 1, 0.85f);
 
-            // Top return guide rails supporting upper returning flat bars
+            // 上行回程导轨
             mk.AddBeveledBox(new Vector3(-0.04f, 1.90f, -0.505f), new Vector3(1.16f, 0.048f, 0.042f), 0.006f, null, 0);
             mk.AddBeveledBox(new Vector3(-0.04f, 1.90f,  0.505f), new Vector3(1.16f, 0.048f, 0.042f), 0.006f, null, 0);
 
-            // Precision gauge adjustment screws on front cutaway flexible bend (-Z = -0.505)
+            // 前端隔距调节螺钉
             float[] adjDegs = { 55f, 90f, 125f };
             foreach (float deg in adjDegs)
             {
@@ -1629,12 +1629,12 @@ namespace CNC.TrainAR.Editor
                 mk.AddBeveledCylinder(pFront, 0.022f, 0.08f, 10, 0.004f, Quaternion.Euler(0f, 0f, deg - 90f), 2);
             }
 
-            // Twin upper return guide rollers at (-0.28, 1.86) and (+0.20, 1.86)
+            // 上部两个回程导轮
             Quaternion axisZ = Quaternion.Euler(90f, 0f, 0f);
             mk.AddBeveledCylinder(new Vector3(-0.28f, 1.85f, 0f), 0.055f, 1.04f, 20, 0.008f, axisZ, 1);
             mk.AddBeveledCylinder(new Vector3( 0.20f, 1.85f, 0f), 0.055f, 1.04f, 20, 0.008f, axisZ, 1);
 
-            // A-frame support brackets holding front & rear flat sprockets
+            // 前端三角支座
             float[] sx = { -0.62f, 0.54f };
             foreach (float x in sx)
             {
@@ -1654,22 +1654,21 @@ namespace CNC.TrainAR.Editor
             return mk.BuildMesh("FlatSprocketPair_Mesh", 36f);
         }
 
-        // Single Revolving Flat-Top Bar (T-shaped aluminum beam + dark card-clothing underside + end sliders)
-        // Submeshes: 0=FlatAluminum, 1=DarkMetal
+        // 单块回转盖板的刚性截面
         private static Mesh BuildSingleFlatBarMesh()
         {
             var mk = new TrainAR_MeshKit();
-            // Card-wire backing plate facing cylinder (-Y)
+            // 朝向锡林的针布底板
             mk.AddBeveledBox(new Vector3(0f, -0.012f, 0f), new Vector3(0.058f, 0.020f, 0.96f), 0.003f, null, 1, 0.80f, 0.94f);
-            // T-beam rigid aluminum rib (+Y)
+            // 沿正 Y 的铝制加强筋
             mk.AddBeveledBox(new Vector3(0f, 0.018f, 0f), new Vector3(0.024f, 0.044f, 0.98f), 0.004f, null, 0, 0.90f, 1.0f);
-            // End chain links / slider shoes riding on flexible bends
+            // 两端链节与滑靴
             mk.AddBeveledBox(new Vector3(0f, 0.002f, -0.505f), new Vector3(0.064f, 0.036f, 0.045f), 0.005f, null, 1);
             mk.AddBeveledBox(new Vector3(0f, 0.002f,  0.505f), new Vector3(0.064f, 0.036f, 0.045f), 0.005f, null, 1);
             return mk.BuildMesh("FlatTopBar_Mesh", 36f);
         }
 
-        // Submeshes: 0=CardClothing, 1=FrameSlate, 2=DrumSteel
+        // 针布与框架
         private static Mesh BuildDofferDrumMesh()
         {
             var mk = new TrainAR_MeshKit();
@@ -1679,12 +1678,12 @@ namespace CNC.TrainAR.Editor
             return mk.BuildMesh("Doffer_Drum_Mesh", 38f);
         }
 
-        // Submeshes: 0=AccentOchre (Condenser Trumpet!), 1=FrameSlate, 2=DarkMetal
+        // 喇叭口使用铜色材质
         private static Mesh BuildCondenserAndBracketsMesh(Vector2 stripC, Vector2 calUp, Vector2 calLow)
         {
             var mk = new TrainAR_MeshKit();
 
-            // Flared warm terracotta-ochre Condenser Trumpet (集棉喇叭口) oriented horizontally along +X!
+            // 扩口集棉喇叭
             Vector2[] trumpetProfile = new Vector2[]
             {
                 new Vector2(0.092f, -0.075f),
@@ -1699,14 +1698,14 @@ namespace CNC.TrainAR.Editor
             Quaternion alongX = Quaternion.Euler(0f, 0f, -90f);
             mk.AddLathe(trumpetProfile, 24, new Vector3(1.495f, 0.86f, 0f), alongX, 0, 0.88f, 1.0f);
 
-            // Side mounting cheeks for stripping roller & calender crush rollers
+            // 剥棉罗拉侧支板
             mk.AddBeveledBox(new Vector3(stripC.x, stripC.y, -0.50f), new Vector3(0.14f, 0.14f, 0.06f), 0.01f, null, 1);
             mk.AddBeveledBox(new Vector3(stripC.x, stripC.y,  0.50f), new Vector3(0.14f, 0.14f, 0.06f), 0.01f, null, 1);
 
-            // Calender roller frame housing
+            // 压辊框架
             mk.AddBeveledBox(new Vector3(calUp.x, 0.86f, -0.22f), new Vector3(0.19f, 0.34f, 0.06f), 0.01f, null, 1);
             mk.AddBeveledBox(new Vector3(calUp.x, 0.86f,  0.22f), new Vector3(0.19f, 0.34f, 0.06f), 0.01f, null, 1);
-            // Calender spring pressure knobs + stacked steel compression coil rings on top
+            // 调压旋钮与弹簧
             float[] calZs = { -0.22f, 0.22f };
             foreach (float cz in calZs)
             {
@@ -1719,24 +1718,23 @@ namespace CNC.TrainAR.Editor
             return mk.BuildMesh("CondenserTrumpet_Mesh", 36f);
         }
 
-        // Submeshes: 0=CottonWebAnimated (wide tapering web), 1=CottonIvory (round sliver rope rising to coiler)
+        // 棉网纹理需独立滚动
         private static Mesh BuildCottonWebAndSliverMesh(Vector2 dofferC, Vector2 stripC, Vector2 calUp, Vector2 coilerXZ)
         {
             var mk = new TrainAR_MeshKit();
 
-            // Continuous carded cotton web peeling from upper-front of Doffer, gliding over stripping roller,
-            // and tapering smoothly into the Condenser Trumpet!
+            // 从道夫表面剥离的连续棉网
             var webPts = new List<Vector2>();
             var webHalfW = new List<float>();
 
-            // Hug doffer arc from 105 deg -> 12 deg
+            // 从 105 度至 12 度贴合道夫圆弧
             for (int i = 0; i <= 10; i++)
             {
                 float ang = Mathf.Lerp(105f, 12f, i / 10f) * Mathf.Deg2Rad;
                 webPts.Add(dofferC + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * 0.362f);
                 webHalfW.Add(0.43f);
             }
-            // Bridge across stripping roller & funnel cleanly into Condenser Trumpet!
+            // 跨过剥棉罗拉后向喇叭口收拢
             webPts.Add(new Vector2(stripC.x, stripC.y + 0.085f)); webHalfW.Add(0.39f);
             webPts.Add(new Vector2(1.43f, 0.89f));                webHalfW.Add(0.24f);
             webPts.Add(new Vector2(1.47f, 0.865f));               webHalfW.Add(0.085f);
@@ -1744,7 +1742,7 @@ namespace CNC.TrainAR.Editor
 
             mk.AddTaperedRibbonXY(webPts.ToArray(), webHalfW.ToArray(), 0.018f, 0);
 
-            // Continuous round Card Sliver (生条) emerging from calender crush rollers -> arching cleanly OUTSIDE the sliver can & OVER the coiler rim into the top central funnel!
+            // 出口形成连续圆形生条
             Vector3[] sliverPath = new Vector3[]
             {
                 new Vector3(1.52f, 0.86f, 0.00f),
@@ -1763,24 +1761,24 @@ namespace CNC.TrainAR.Editor
             return mk.BuildMesh("CottonWeb_Mesh", 42f);
         }
 
-        // Submeshes: 0=HousingIvory, 1=AccentMustard, 2=AccentSageCan, 3=DrumSteel, 4=CutawayHatch, 5=FrameSlate
+        // 外壳与黄色饰条
         private static Mesh BuildCoilerAndSliverCanMesh(Vector2 coilerXZ)
         {
             var mk = new TrainAR_MeshKit();
             Vector3 cBase = new Vector3(coilerXZ.x, 0f, coilerXZ.y);
 
-            // 1. Cantilevered Coiler Bridge & Pedestal Column (positioned cleanly behind can at Z = +0.44)
+            // 圈条支架与底座
             mk.AddBeveledBox(new Vector3(coilerXZ.x - 0.12f, 0.72f, 0.44f), new Vector3(0.24f, 1.38f, 0.16f), 0.018f, null, 5, 0.82f, 0.98f);
             mk.AddBeveledBox(new Vector3(coilerXZ.x - 0.12f, 0.06f, 0.44f), new Vector3(0.36f, 0.12f, 0.28f), 0.014f, null, 5, 0.78f, 0.94f);
-            // Cantilever top arm extending over the sliver can
+            // 伸到条筒上方的悬臂
             mk.AddBeveledBox(new Vector3(coilerXZ.x - 0.06f, 1.36f, 0.18f), new Vector3(0.36f, 0.14f, 0.66f), 0.018f, null, 0, 0.90f, 1.0f);
-            // Overhead cylindrical Coiler Head housing + crown ring!
+            // 圆柱圈条头外壳
             mk.AddBeveledCylinder(cBase + new Vector3(0f, 1.37f, 0f), 0.34f, 0.22f, 36, 0.02f, null, 0);
             mk.AddBeveledCylinder(cBase + new Vector3(0f, 1.48f, 0f), 0.355f, 0.048f, 36, 0.01f, null, 1);
-            // Top sliver funnel cap
+            // 顶部导条口
             mk.AddBeveledCylinder(cBase + new Vector3(0f, 1.54f, 0f), 0.085f, 0.09f, 20, 0.012f, null, 3);
 
-            // 2. Hollow Cutaway Sliver Can Shell (104° front-right viewing window)
+            // 中空剖视筒壁
             float canR = 0.33f;
             float canWall = 0.024f;
             float canH = 1.12f;
@@ -1797,7 +1795,7 @@ namespace CNC.TrainAR.Editor
                 submesh: 2, aoMin: 0.84f, aoMax: 1.0f, uRepeat: 1.0f, vRepeat: 1.0f,
                 startAngleDeg: -18f, endAngleDeg: 238f, capCutEnds: true, cutSubmesh: 4);
 
-            // Brushed stainless steel top rim collar
+            // 不锈钢筒口
             Vector2[] rimProfile = new Vector2[]
             {
                 new Vector2(canR - canWall - 0.006f, canH - 0.045f),
@@ -1810,16 +1808,13 @@ namespace CNC.TrainAR.Editor
                 submesh: 3, aoMin: 0.92f, aoMax: 1.0f, uRepeat: 1f, vRepeat: 1f,
                 startAngleDeg: -18f, endAngleDeg: 238f, capCutEnds: true, cutSubmesh: 4);
 
-            // Sturdy full circular dark caster base plate sitting cleanly on Y = 0
-            // (Moving Follower Plate, Compressing Spring, 11 Coils & Live Strand are dynamic child Transforms!)
+            // 带脚轮的圆形底板
             mk.AddBeveledCylinder(cBase + new Vector3(0f, 0.045f, 0f), canR + 0.012f, 0.09f, 36, 0.012f, null, 5);
 
             return mk.BuildMesh("CoilerFrameAndCan_Mesh", 40f);
         }
 
-        // =========================================================================
-        // DYNAMIC RAW-MATERIAL & OUTPUT-PRODUCT MESH BUILDERS
-        // =========================================================================
+        // 动态原料与输出物网格
         private static Transform[] SpawnDynamicInstances(Transform parent, string baseName, int count, Mesh mesh, Material mat)
         {
             var list = new Transform[count];
@@ -1861,7 +1856,7 @@ namespace CNC.TrainAR.Editor
         private static Mesh BuildSliverPulseNodeMesh()
         {
             var mk = new TrainAR_MeshKit();
-            // Sleek tapered fibrous pulse bead gliding along the round card sliver rope
+            // 沿棉条移动的渐缩纤维
             mk.AddIcosphere(Vector3.zero, new Vector3(0.029f, 0.029f, 0.052f), 1, 0, 0.98f);
             return mk.BuildMesh("SliverPulseNode_Mesh", 55f);
         }
@@ -1882,7 +1877,7 @@ namespace CNC.TrainAR.Editor
 
         private static Mesh BuildCanInternalSpringMesh()
         {
-            // Unit-height (Y = 0..1) 6-turn helical machined steel compression spring beneath follower disc!
+            // 单位高度的六圈螺旋弹簧
             var mk = new TrainAR_MeshKit();
             int turns = 6;
             int totalPts = turns * 18;
@@ -1902,7 +1897,7 @@ namespace CNC.TrainAR.Editor
 
         private static Mesh BuildSingleSliverCoilLayerMesh(int layerIdx)
         {
-            // Single 360-deg eccentric cycloidal cotton sliver coil loop centered around local origin
+            // 完整一周的偏心棉条轨迹
             var mk = new TrainAR_MeshKit();
             int segs = 28;
             float phase = layerIdx * 0.72f;
@@ -1923,7 +1918,7 @@ namespace CNC.TrainAR.Editor
 
         private static Mesh BuildCoilerLiveStrandMesh()
         {
-            // Unit-length (Y = -0.5..+0.5) cotton sliver strand connecting rotating Coiler Nozzle to top coil
+            // 沿 Y 轴居中的单位长度棉条
             var mk = new TrainAR_MeshKit();
             mk.AddBeveledCylinder(Vector3.zero, 0.026f, 1.0f, 12, 0.004f, null, 0, 1f, 3f);
             return mk.BuildMesh("CoilerLiveStrand_Mesh", 45f);
@@ -1951,7 +1946,7 @@ namespace CNC.TrainAR.Editor
 
         private static Mesh BuildJamCottonClumpMesh()
         {
-            // Sculpted dramatic tangled cotton wad bulging over Condenser Trumpet & wrapping upper/lower Calender Crush Rollers!
+            // 缠结棉团
             var mk = new TrainAR_MeshKit();
             mk.AddOrganicPillow(new Vector3(-0.05f, 0.04f, -0.06f), new Vector3(0.125f, 0.130f, 0.21f), 2.3f, 0);
             mk.AddOrganicPillow(new Vector3(0.08f, 0.07f, -0.10f), new Vector3(0.115f, 0.105f, 0.22f), 5.1f, 0);
@@ -1963,12 +1958,12 @@ namespace CNC.TrainAR.Editor
 
         private static Mesh BuildCanOverflowMassMesh()
         {
-            // Dramatic bulging chaotic sliver overflow bursting over the top rim of the sliver can & choking the Coiler Nozzle!
+            // 溢出的棉条
             var mk = new TrainAR_MeshKit();
             mk.AddOrganicPillow(new Vector3(0.00f, 0.03f, -0.06f), new Vector3(0.24f, 0.085f, 0.22f), 3.2f, 0);
             mk.AddOrganicPillow(new Vector3(0.09f, 0.09f, -0.13f), new Vector3(0.16f, 0.080f, 0.16f), 6.7f, 0);
             mk.AddOrganicPillow(new Vector3(-0.08f, 0.07f, -0.15f), new Vector3(0.15f, 0.075f, 0.14f), 9.1f, 0);
-            // Spilling tangled sliver loop hanging outside the front cutaway rim!
+            // 挂在筒外的条圈
             Vector3[] spillPath = new Vector3[]
             {
                 new Vector3(0.04f, 0.14f, -0.04f),
@@ -1983,43 +1978,43 @@ namespace CNC.TrainAR.Editor
             return mk.BuildMesh("FaultOverflowMass_Mesh", 55f);
         }
 
-        // Submeshes: 0=DrumSteel, 1=AccentOchre
+        // 钢与铜色材质
         private static Mesh BuildCoilerDiscMesh()
         {
             var mk = new TrainAR_MeshKit();
             mk.AddBeveledCylinder(Vector3.zero, 0.29f, 0.042f, 32, 0.008f, null, 0);
-            // Eccentric angled sliver delivery nozzle
+            // 偏心斜向出条口
             mk.AddBeveledCylinder(new Vector3(0.08f, -0.02f, -0.02f), 0.042f, 0.09f, 16, 0.008f, Quaternion.Euler(0f, 0f, -16f), 1);
             return mk.BuildMesh("CoilerDisc_Mesh", 36f);
         }
 
-        // Submeshes: 0=HousingLightGray, 1=FrameSlate, 2=DarkMetal, 3=HmiScreen, 4=AccentMustard, 5=Green, 6=Amber, 7=Red
+        // 浅灰壳体与机架
         private static Mesh BuildConsoleAndDuctsMesh(Vector2 mainC)
         {
             var mk = new TrainAR_MeshKit();
 
-            // 1. Sleek Swivel HMI Control Panel mounted cleanly on front-right delivery shoulder (clears Solid cover cleanly!)
+            // 可转向操作屏
             Vector3 armBase = new Vector3(1.28f, 1.24f, -0.66f);
             mk.AddBeveledCylinder(armBase, 0.030f, 0.30f, 14, 0.005f, null, 1);
             Vector3 hmiCenter = new Vector3(1.30f, 1.46f, -0.71f);
-            Quaternion hmiRot = Quaternion.Euler(-14f, 160f, 0f); // faces upward toward front-right (-Z/+X) camera cleanly!
+            Quaternion hmiRot = Quaternion.Euler(-14f, 160f, 0f); // 朝向前右上方
             mk.AddBeveledBox(hmiCenter, new Vector3(0.40f, 0.29f, 0.062f), 0.014f, hmiRot, 1, 0.88f, 1.0f);
 
-            // Screen quad with exact 0..1 UVs facing outward (+Z of hmiRot -> toward -Z camera!)
+            // 屏幕四边形使用完整纹理坐标
             Vector3 scrO = hmiCenter + hmiRot * new Vector3(0f, 0.015f, 0.034f);
             Vector3 r = hmiRot * Vector3.right * 0.168f;
             Vector3 u = hmiRot * Vector3.up * 0.106f;
             mk.AddQuadUV(scrO - r - u, scrO + r - u, scrO + r + u, scrO - r + u,
                 new Vector2(1, 0), new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), 3, 1.0f, true);
 
-            // Physical tactile Start button (green) & Emergency Stop mushroom button (red + yellow collar)
+            // 绿色启动按钮与急停按钮
             Vector3 eStopPos = hmiCenter + hmiRot * new Vector3(-0.13f, -0.114f, 0.038f);
             mk.AddBeveledCylinder(eStopPos, 0.023f, 0.016f, 14, 0.003f, hmiRot * Quaternion.Euler(90f, 0f, 0f), 4);
             mk.AddBeveledCylinder(eStopPos + hmiRot * new Vector3(0, 0, 0.015f), 0.018f, 0.018f, 14, 0.005f, hmiRot * Quaternion.Euler(90f, 0f, 0f), 7);
             Vector3 startPos = hmiCenter + hmiRot * new Vector3(-0.07f, -0.114f, 0.036f);
             mk.AddBeveledCylinder(startPos, 0.014f, 0.014f, 12, 0.003f, hmiRot * Quaternion.Euler(90f, 0f, 0f), 5);
 
-            // 2. Compact Sculptural Overhead Negative-Pressure Suction Hood & Curved Exhaust Duct (tops neatly at Y=2.48!)
+            // 上方负压管道
             mk.AddBeveledBox(new Vector3(mainC.x, 2.21f, 0.18f), new Vector3(0.50f, 0.09f, 0.44f), 0.016f, null, 0);
             Vector3[] ductPath = new Vector3[]
             {
@@ -2032,7 +2027,7 @@ namespace CNC.TrainAR.Editor
             float[] ductR = { 0.115f, 0.112f, 0.112f, 0.112f, 0.112f };
             mk.AddSweptTube(ductPath, ductR, 24, 0, false, true, 1.0f, 0.96f);
 
-            // Bolted ring flanges along duct (with 8 radial hex flange bolts!)
+            // 带螺栓的环形法兰
             mk.AddBeveledCylinder(new Vector3(mainC.x, 2.32f, 0.18f), 0.148f, 0.034f, 24, 0.006f, null, 1);
             for (int b = 0; b < 8; b++)
             {
@@ -2041,25 +2036,25 @@ namespace CNC.TrainAR.Editor
             }
             mk.AddBeveledCylinder(new Vector3(mainC.x - 0.46f, 2.49f, 0.42f), 0.148f, 0.034f, 24, 0.006f, Quaternion.Euler(0f, -22f, 90f), 1);
 
-            // 3. Sleek 3-Tier Industrial Status Signal Tower on top-right hood corner (tops neatly at Y=2.48!)
+            // 三色信号塔
             Vector3 towerBase = new Vector3(0.54f, 2.13f, 0.38f);
             mk.AddBeveledCylinder(towerBase + new Vector3(0, 0.07f, 0), 0.018f, 0.16f, 12, 0.003f, null, 2);
-            mk.AddBeveledCylinder(towerBase + new Vector3(0, 0.18f, 0), 0.042f, 0.068f, 18, 0.006f, null, 5); // Green
-            mk.AddBeveledCylinder(towerBase + new Vector3(0, 0.25f, 0), 0.042f, 0.068f, 18, 0.006f, null, 6); // Amber
-            mk.AddBeveledCylinder(towerBase + new Vector3(0, 0.32f, 0), 0.042f, 0.068f, 18, 0.006f, null, 7); // Red
-            mk.AddBeveledCylinder(towerBase + new Vector3(0, 0.365f, 0), 0.044f, 0.022f, 18, 0.005f, null, 2); // Cap
+            mk.AddBeveledCylinder(towerBase + new Vector3(0, 0.18f, 0), 0.042f, 0.068f, 18, 0.006f, null, 5); // 绿色
+            mk.AddBeveledCylinder(towerBase + new Vector3(0, 0.25f, 0), 0.042f, 0.068f, 18, 0.006f, null, 6); // 黄色
+            mk.AddBeveledCylinder(towerBase + new Vector3(0, 0.32f, 0), 0.042f, 0.068f, 18, 0.006f, null, 7); // 红色
+            mk.AddBeveledCylinder(towerBase + new Vector3(0, 0.365f, 0), 0.044f, 0.022f, 18, 0.005f, null, 2); // 顶盖
 
             return mk.BuildMesh("ConsoleAndDucts_Mesh", 36f);
         }
 
-        // Submeshes: 0=FrameSlate, 1=DarkMetal, 2=DrumSteel, 3=BeltCharcoal, 4=AccentOchre
+        // 机架与深色金属
         private static Mesh BuildDriveTrainMesh(Vector2 lickerC, Vector2 mainC, Vector2 dofferC)
         {
             var mk = new TrainAR_MeshKit();
             float zPlane = 0.75f;
             Quaternion axisZ = Quaternion.Euler(90f, 0f, 0f);
 
-            // 1. Ribbed Electric Drive Motor on Rear Side Rail (+Z = +0.52)
+            // 后侧带散热筋的驱动电机
             Vector3 motorPos = new Vector3(-0.62f, 0.48f, 0.52f);
             mk.AddBeveledCylinder(motorPos, 0.18f, 0.42f, 24, 0.02f, axisZ, 0);
             for (int f = 0; f < 10; f++)
@@ -2071,12 +2066,12 @@ namespace CNC.TrainAR.Editor
             }
             mk.AddBeveledBox(motorPos + new Vector3(0f, 0.20f, -0.02f), new Vector3(0.14f, 0.09f, 0.15f), 0.01f, null, 4);
 
-            // Rear shaft stubs connecting rear bearings out to pulleys & gears
+            // 连接后轴承的轴头
             mk.AddBeveledCylinder(new Vector3(mainC.x, mainC.y, 0.65f), 0.072f, 0.28f, 20, 0.008f, axisZ, 2);
             mk.AddBeveledCylinder(new Vector3(lickerC.x, lickerC.y, 0.65f), 0.048f, 0.26f, 18, 0.008f, axisZ, 2);
             mk.AddBeveledCylinder(new Vector3(dofferC.x, dofferC.y, 0.65f), 0.056f, 0.26f, 18, 0.008f, axisZ, 2);
 
-            // 2. Large Main Cylinder Flywheel Pulley + Licker-in Pulley + Doffer Drive Gear
+            // 锡林飞轮带轮
             mk.AddBeveledCylinder(new Vector3(mainC.x, mainC.y, zPlane), 0.29f, 0.075f, 32, 0.012f, axisZ, 2);
             mk.AddBeveledCylinder(new Vector3(mainC.x, mainC.y, zPlane + 0.02f), 0.22f, 0.095f, 24, 0.008f, axisZ, 1);
 
@@ -2084,7 +2079,7 @@ namespace CNC.TrainAR.Editor
             mk.AddGearZ(new Vector3(dofferC.x, dofferC.y, zPlane), 0.20f, 0.06f, 20, 0.024f, 0.07f, 1);
             mk.AddGearZ(new Vector3(0.56f, 0.84f, zPlane), 0.14f, 0.055f, 14, 0.022f, 0.05f, 4);
 
-            // 3. Tensioned V-Belt loops
+            // 张紧的三角带闭环
             AddBeltLoop(mk, new Vector2(-0.62f, 0.48f), 0.115f, mainC, 0.295f, zPlane, 3);
             AddBeltLoop(mk, lickerC, 0.145f, mainC, 0.24f, zPlane + 0.05f, 3);
 
@@ -2097,13 +2092,13 @@ namespace CNC.TrainAR.Editor
             float baseAng = Mathf.Atan2(dir.y, dir.x);
             var pts = new List<Vector3>();
 
-            // Arc around c1 (front semicircle)
+            // 绕第二轮的前半圆
             for (int i = 0; i <= 10; i++)
             {
                 float a = baseAng - Mathf.PI * 0.5f + (i / 10f) * Mathf.PI;
                 pts.Add(new Vector3(c1.x + Mathf.Cos(a) * r1, c1.y + Mathf.Sin(a) * r1, z));
             }
-            // Arc around c0 (back semicircle)
+            // 绕第一轮的后半圆
             for (int i = 0; i <= 10; i++)
             {
                 float a = baseAng + Mathf.PI * 0.5f + (i / 10f) * Mathf.PI;
@@ -2124,9 +2119,7 @@ namespace CNC.TrainAR.Editor
             return mk.BuildMesh("MotorPulley_Mesh", 36f);
         }
 
-        // =========================================================================
-        // 4. REALISTIC SMART-FACTORY SHOWROOM SCENE (WITH 1-CLICK TRAINAR TOGGLE)
-        // =========================================================================
+        // 独立写实展厅
         private static VolumeProfile CreateOrUpdateShowroomVolumeProfile()
         {
             var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(VolumeProfilePath);
@@ -2143,7 +2136,7 @@ namespace CNC.TrainAR.Editor
 
             var bloom = profile.Add<Bloom>(true);
             bloom.threshold.overrideState = true;
-            bloom.threshold.value = 1.52f; // ONLY HDR LEDs bloom — zero white-housing washout!
+            bloom.threshold.value = 1.52f; // 仅让高亮灯具产生泛光
             bloom.intensity.overrideState = true;
             bloom.intensity.value = 0.22f;
             bloom.scatter.overrideState = true;
@@ -2151,7 +2144,7 @@ namespace CNC.TrainAR.Editor
 
             var colorAdj = profile.Add<ColorAdjustments>(true);
             colorAdj.postExposure.overrideState = true;
-            colorAdj.postExposure.value = 0.08f; // Bright, clean, crisp industrial showroom — neither blown out nor dark!
+            colorAdj.postExposure.value = 0.08f; // 设置明亮的展厅背景
             colorAdj.contrast.overrideState = true;
             colorAdj.contrast.value = 5f;
             colorAdj.saturation.overrideState = true;
@@ -2167,7 +2160,7 @@ namespace CNC.TrainAR.Editor
 
             var factoryCube = AssetDatabase.LoadAssetAtPath<Cubemap>(TrainAR_PbrTextureGenerator.CubemapPath);
 
-            // Bright, Clean Industrial Showroom Lighting (matches user's favorite luminous balanced look!)
+            // 展厅照明
             RenderSettings.skybox = null;
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
             RenderSettings.customReflectionTexture = factoryCube;
@@ -2182,7 +2175,7 @@ namespace CNC.TrainAR.Editor
             RenderSettings.fogStartDistance = 11.5f;
             RenderSettings.fogEndDistance = 30.0f;
 
-            // Showroom Floor (Real Epoxy PBR Floor by default; switches to Pure-White Shadow Catcher in TrainAR mode!)
+            // 默认使用环氧地面
             var floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
             floor.name = "Showroom_Floor";
             floor.transform.position = Vector3.zero;
@@ -2192,7 +2185,7 @@ namespace CNC.TrainAR.Editor
             floorMr.shadowCastingMode = ShadowCastingMode.Off;
             floorMr.receiveShadows = true;
 
-            // Key Directional Light (warm-neutral overhead industrial spotlight casting crisp soft shadows to the left)
+            // 暖白主方向光
             var keyGo = new GameObject("Studio_KeyLight");
             var keyLight = keyGo.AddComponent<Light>();
             keyLight.type = LightType.Directional;
@@ -2204,7 +2197,7 @@ namespace CNC.TrainAR.Editor
             keyLight.shadowNormalBias = 0.20f;
             keyGo.transform.rotation = Quaternion.Euler(35f, -52f, 0f);
 
-            // Cool Factory Rim / Fill Light
+            // 冷色轮廓补光
             var fillGo = new GameObject("Studio_RimFillLight");
             var fillLight = fillGo.AddComponent<Light>();
             fillLight.type = LightType.Directional;
@@ -2213,20 +2206,20 @@ namespace CNC.TrainAR.Editor
             fillLight.shadows = LightShadows.None;
             fillGo.transform.rotation = Quaternion.Euler(26f, 138f, 0f);
 
-            // Global URP Post-Processing Volume (ACES Tonemapping + delicate LED Bloom)
+            // 全局色调映射
             var volGo = new GameObject("Showroom_GlobalVolume");
             var volume = volGo.AddComponent<Volume>();
             volume.isGlobal = true;
             volume.priority = 1f;
             volume.sharedProfile = CreateOrUpdateShowroomVolumeProfile();
 
-            // Instantiate Realistic PBR ST-03 Carding Machine cleanly at origin
+            // 实例化写实梳棉机
             var machineGo = (GameObject)PrefabUtility.InstantiatePrefab(realisticCardingPrefab);
             machineGo.name = "ST03_CardingMachine_RealisticPBR";
             machineGo.transform.position = Vector3.zero;
             machineGo.transform.rotation = Quaternion.identity;
 
-            // Main Camera configured with URP_RealisticShowroom_Renderer (Index 2 = Noise-Free Studio PBR + Clean SSAO!)
+            // 配置主相机使用专用渲染器
             var camGo = new GameObject("Main Camera");
             camGo.tag = "MainCamera";
             var cam = camGo.AddComponent<Camera>();
@@ -2239,7 +2232,7 @@ namespace CNC.TrainAR.Editor
             camGo.AddComponent<AudioListener>();
 
             var urpCam = camGo.AddComponent<UniversalAdditionalCameraData>();
-            urpCam.SetRenderer(2); // Index 2 = Noise-Free Showroom PBR Renderer (switches to 1 in TrainAR mode!)
+            urpCam.SetRenderer(2); // 索引 2 对应写实展厅
             urpCam.renderPostProcessing = true;
             urpCam.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             urpCam.antialiasingQuality = AntialiasingQuality.High;
@@ -2247,7 +2240,7 @@ namespace CNC.TrainAR.Editor
             camGo.transform.position = new Vector3(2.38f, 2.34f, -6.02f);
             camGo.transform.LookAt(new Vector3(0.08f, 0.96f, 0f));
 
-            // Wire live Realistic PBR <-> TrainAR Style Switcher
+            // 绑定写实与教学风格切换
             var switcher = machineGo.GetComponent<TrainAR_StyleSwitcher>();
             if (switcher != null)
             {
@@ -2264,7 +2257,7 @@ namespace CNC.TrainAR.Editor
                 switcher.ApplyStyle(VisualRenderStyle.RealisticPBR);
             }
 
-            // Interactive 4-Module Practical Training Studio Controller + Crisp 72pt Chinese SDF Fonts + StyleA Glass Sprites
+            // 挂接交互教学控制器
             var ctrlGo = new GameObject("TrainAR_ShowcaseController");
             var ctrl = ctrlGo.AddComponent<TrainAR_ShowcaseController>();
             ctrl.targetCamera = cam;

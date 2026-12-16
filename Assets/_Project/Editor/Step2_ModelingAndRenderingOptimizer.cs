@@ -12,6 +12,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace CNC.EditorTools
 {
+    /// <summary>第二步，统一材质与网格细节，重设灯光、标牌和设备状态灯。运行后会保存场景。</summary>
     public static class Step2_ModelingAndRenderingOptimizer
     {
         private const string MatDir = "Assets/_Project/Materials";
@@ -25,7 +26,7 @@ namespace CNC.EditorTools
         private static Shader _urpUnlit;
         private static readonly Dictionary<string, Material> _convertedCache = new Dictionary<string, Material>();
 
-        // Shared industrial PBR materials
+        // 共用工业材质
         private static Material _matEpoxyFloor;
         private static Material _matBrushedSteel;
         private static Material _matDarkGunmetal;
@@ -58,41 +59,41 @@ namespace CNC.EditorTools
 
             _convertedCache.Clear();
 
-            // 1. Build Industrial PBR Material Library
+            // 生成工业材质库
             BuildPbrMaterialLibrary();
 
-            // 2. Fix & Upgrade standalone project .mat assets to URP/Lit
+            // 升级项目中独立保存的材质
             UpgradeStandaloneMaterials();
 
-            // 3. Open SampleScene.unity and perform modeling & scene optimization
+            // 打开主场景处理模型和渲染
             EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity", OpenSceneMode.Single);
 
-            // 3a. Convert all scene renderers' embedded/legacy materials to GPU-instanced URP/Lit
+            // 转换内嵌材质及旧管线材质
             UpgradeAllSceneRendererMaterials();
 
-            // 3b. Consolidate & LOD massive models (Fence x26, Warehouse x2, ProdLine01 x2)
+            // 合并重复结构并生成多级细节
             OptimizeAllFences();
             OptimizeBySourceModel("立体仓库.FBX", "Warehouse", 3, 2, true, 0.045f);
             OptimizeBySourceModel("产线01.FBX", "ProdLine01", 2, 1, false, 0.025f);
 
-            // 3c. Upgrade 62 boxy cotton bales to high-craft beveled PBR cotton bales
+            // 替换棉包几何体
             UpgradeCottonBales();
 
-            // 3d. Upgrade Building surfaces (epoxy floor, glowing LED ceiling tubes, static flags)
+            // 更新建筑表面材质
             UpgradeWorkshopBuildingsAndProps();
 
-            // 3e. Upgrade hanging signs & red-ring floor pads
+            // 更新悬牌和地面指示
             UpgradeHangingSignboards();
             UpgradeFloorStationPads();
 
-            // 3f. Place industrial 3-color status beacons & integrate inspection robotic arms
+            // 放置信号灯
             BuildStationStatusBeacons();
             IntegrateInspectionRoboticArms();
 
-            // 3g. Configure Industrial Lighting, Reflection Probes, Global URP Volume & Camera
+            // 配置灯光、反射与后处理
             SetupIndustrialLightingAndVolume();
 
-            // 3h. Mark remaining static machinery/structures, enforce 100% GPU Instancing & bake Reflection Probes
+            // 标记静态设备与结构
             MarkStaticSceneGeometry();
             EnsureAllSceneMaterialsGpuInstanced();
             BakeAllReflectionProbes();
@@ -233,7 +234,7 @@ namespace CNC.EditorTools
 
             _matHoloPad = CreateOrUpdateMat($"{MatDir}/Mat_HoloFloorPad.mat", _urpLit, m =>
             {
-                m.SetFloat("_Surface", 1f); // Transparent
+                m.SetFloat("_Surface", 1f); // 透明表面
                 m.SetFloat("_Blend", 0f);
                 m.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
                 m.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
@@ -308,7 +309,7 @@ namespace CNC.EditorTools
                     var mat = AssetDatabase.LoadAssetAtPath<Material>(assetPath);
                     if (mat == null) continue;
 
-                    // Preserve existing albedo & color before switching shader
+                    // 切换着色器前保存底色与贴图
                     Color origColor = mat.HasProperty("_Color") ? mat.GetColor("_Color") :
                                       (mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor") : Color.white);
                     Texture origTex = mat.HasProperty("_MainTex") ? mat.GetTexture("_MainTex") :
@@ -321,7 +322,7 @@ namespace CNC.EditorTools
                     string matName = mat.name;
                     mat.shader = _urpLit;
 
-                    // Strip all miswired/broken maps first!
+                    // 先清除失效的贴图绑定
                     mat.SetTexture("_BumpMap", null);
                     mat.SetTexture("_MetallicGlossMap", null);
                     mat.SetTexture("_OcclusionMap", null);
@@ -331,7 +332,7 @@ namespace CNC.EditorTools
                     mat.DisableKeyword("_PARALLAXMAP");
                     mat.DisableKeyword("_OCCLUSIONMAP");
 
-                    // Apply clean industrial PBR per material role
+                    // 按材质用途设置光照参数
                     if (matName == "Floor" || matName == "F")
                     {
                         mat.SetColor("_BaseColor", new Color(0.84f, 0.88f, 0.92f, 1f));
@@ -356,7 +357,7 @@ namespace CNC.EditorTools
                     }
                     else if (matName == "Ceiling" || matName.StartsWith("WallPanel") || matName == "WallConcrete" || matName == "Shutter")
                     {
-                        // Bright modern industrial architectural wall/ceiling finish (strip miswired paint-as-normal/metallic!)
+                        // 建筑墙面和顶棚
                         mat.SetColor("_BaseColor", matName.StartsWith("WallPanel")
                             ? new Color(0.95f, 0.97f, 1.0f, 1f)
                             : new Color(0.92f, 0.94f, 0.97f, 1f));
@@ -368,7 +369,7 @@ namespace CNC.EditorTools
                     else if (assetPath.Contains("Assets/Materials/aa.mat") || assetPath.Contains("Assets/Materials/T.mat") ||
                              assetPath.Contains("Assets/Materials/4.mat") || assetPath.Contains("Assets/Materials/1.mat"))
                     {
-                        // Fix specifically broken materials (aa had 64MB Floor.tga as Metallic, 4 had missing GUID, 1 had skybox face!)
+                        // 修复资源异常的材质
                         mat.SetColor("_BaseColor", new Color(0.82f, 0.87f, 0.92f, 1f));
                         mat.SetTexture("_BaseMap", null);
                         mat.SetTexture("_BumpMap", texCoatNrm);
@@ -379,7 +380,7 @@ namespace CNC.EditorTools
                     }
                     else
                     {
-                        // Standard industrial machinery paint / color material
+                        // 机械涂层与色漆
                         mat.SetColor("_BaseColor", origColor);
                         mat.SetTexture("_BaseMap", origTex);
                         mat.SetTextureScale("_BaseMap", origScale);
@@ -411,7 +412,7 @@ namespace CNC.EditorTools
                 return src;
             }
 
-            // Extract color & texture from Built-in Standard / embedded FBX material
+            // 从旧标准材质提取颜色和纹理
             Color col = Color.white;
             if (src.HasProperty("_Color")) col = src.GetColor("_Color");
             else if (src.HasProperty("_BaseColor")) col = src.GetColor("_BaseColor");
@@ -420,12 +421,12 @@ namespace CNC.EditorTools
             float met = src.HasProperty("_Metallic") ? src.GetFloat("_Metallic") : 0.22f;
             float smo = src.HasProperty("_Glossiness") ? src.GetFloat("_Glossiness") : 0.52f;
 
-            // Special semantic enhancements by material name or color
+            // 依据材质名补充用途信息
             string lowerName = src.name.ToLowerInvariant();
             if (lowerName.Contains("light") || lowerName.Contains("lamp") || lowerName.Contains("emiss"))
                 return _matCeilingLed;
 
-            // Cache key based on color & texture to aggressively collapse duplicate embedded FBX materials!
+            // 以颜色和纹理组合为键复用材质
             int r = Mathf.RoundToInt(col.r * 255);
             int g = Mathf.RoundToInt(col.g * 255);
             int b = Mathf.RoundToInt(col.b * 255);
@@ -447,7 +448,7 @@ namespace CNC.EditorTools
             mat.SetColor("_BaseColor", col);
             if (tex != null) mat.SetTexture("_BaseMap", tex);
 
-            // Detect metallic/grey/yellow/teal industrial tones for authentic PBR feel
+            // 辨别金属与常用工业涂色
             bool isDarkGrey = (col.r < 0.35f && col.g < 0.35f && col.b < 0.35f);
             bool isNeutralSilver = (Mathf.Abs(col.r - col.g) < 0.08f && Mathf.Abs(col.g - col.b) < 0.08f && col.r > 0.45f && col.r < 0.82f);
             bool isYellow = (col.r > 0.7f && col.g > 0.55f && col.b < 0.3f);
@@ -512,14 +513,14 @@ namespace CNC.EditorTools
             Debug.Log($"[CNC Step2] Converted {convertedSlots} embedded/legacy renderer material slots into {_convertedCache.Count} shared URP/Lit GPU-instanced materials.");
         }
 
-        // ==================== MESH CONSOLIDATION & LOD ENGINE ====================
+        // 网格合并与分级显示
 
         private static void OptimizeAllFences()
         {
             var fenceFbx = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/M/栅栏.fbx");
             if (fenceFbx == null) return;
 
-            // Find ONLY exact PrefabInstance roots of Assets/M/栅栏.fbx (exactly 26 roots, never sub-children!)
+            // 只匹配目标预制体的实例根节点
             var fenceRoots = new List<GameObject>();
             foreach (var t in UnityEngine.Object.FindObjectsOfType<Transform>(true))
             {
@@ -539,20 +540,20 @@ namespace CNC.EditorTools
                 return;
             }
 
-            // Build one clean single-fence merged LOD0 + gentle LOD1 Prefab directly from the pure FBX asset!
+            // 以一段围栏生成可复用的各级网格
             var tempFbxInst = (GameObject)PrefabUtility.InstantiatePrefab(fenceFbx);
             tempFbxInst.transform.position = Vector3.zero;
             tempFbxInst.transform.rotation = Quaternion.identity;
             tempFbxInst.transform.localScale = Vector3.one;
 
             var (lod0Mesh, mats) = CombineHierarchyToMultiSubmesh(tempFbxInst, $"{OptMeshDir}/Mesh_Fence_LOD0.asset");
-            // Gentle 3.5cm clustering keeps fence bars crisp while cutting ~45% tris at distance
+            // 采用 3.5 厘米聚类尺度保留杆件
             var lod1Mesh = SimplifyMeshClustered(lod0Mesh, 0.035f, $"{OptMeshDir}/Mesh_Fence_LOD1.asset");
             UnityEngine.Object.DestroyImmediate(tempFbxInst);
 
             string prefabPath = $"{PrefabDir}/PF_Fence_Optimized.prefab";
             var tempRoot = new GameObject("PF_Fence_Optimized");
-            // Keep LOD0 visible down to 4% screen height, LOD1 down to 0.5% so fences NEVER vanish!
+            // 按屏幕占比切换细节
             CreateLodPair(tempRoot, lod0Mesh, lod1Mesh, null, mats, 0.04f, 0.005f);
             MarkStaticRecursive(tempRoot, true);
             var prefab = PrefabUtility.SaveAsPrefabAsset(tempRoot, prefabPath);
@@ -568,7 +569,7 @@ namespace CNC.EditorTools
                 Vector3 localScl = oldFence.transform.localScale;
                 string origName = oldFence.name;
 
-                // Reparent any non-fence children out first so nothing unrelated is ever deleted!
+                // 先移出不属于围栏的子节点，避免误删
                 var childrenToKeep = new List<Transform>();
                 foreach (Transform ch in oldFence.transform)
                 {
@@ -622,7 +623,7 @@ namespace CNC.EditorTools
             if (root == null) return;
             string rootName = root.name;
 
-            // Collect ONLY renderers belonging to this assembly (skip unrelated reparented children if any)
+            // 仅收集当前装配体的渲染器
             var renderers = root.GetComponentsInChildren<MeshRenderer>(true);
             if (renderers.Length < 40) return;
 
@@ -676,7 +677,7 @@ namespace CNC.EditorTools
 
                 rawTris += CountTriangles(rawCombined);
 
-                // Micro-weld CAD LOD0 to eliminate redundant sub-centimeter bevels/duplicate verts while preserving 100% visual silhouette!
+                // 小范围焊接重合顶点
                 Mesh lod0Mesh = lod0MicroWeldCell > 0.001f
                     ? SimplifyMeshClustered(rawCombined, lod0MicroWeldCell, $"{subDir}/{assetPrefix}_Chunk{chunkIdx}_LOD0.asset")
                     : rawCombined;
@@ -780,10 +781,7 @@ namespace CNC.EditorTools
             return (finalMesh, finalMats.ToArray());
         }
 
-        /// <summary>
-        /// Fast, deterministic spatial vertex-clustering mesh decimator that preserves submesh materials,
-        /// silhouettes, normals, and UVs cleanly for LOD1/LOD2 generation.
-        /// </summary>
+        /// <summary>按空间网格聚类顶点。同一单元共享代表顶点，重映射后剔除退化面。</summary>
         private static Mesh SimplifyMeshClustered(Mesh src, float cellSize, string outAssetPath)
         {
             if (src == null) return null;
@@ -857,7 +855,7 @@ namespace CNC.EditorTools
                     int a = remap[tris[t]];
                     int b = remap[tris[t + 1]];
                     int c = remap[tris[t + 2]];
-                    if (a == b || b == c || a == c) continue; // Degenerate triangle collapsed cleanly!
+                    if (a == b || b == c || a == c) continue; // 跳过顶点合并后退化的三角形
                     outTris.Add(a);
                     outTris.Add(b);
                     outTris.Add(c);
@@ -917,7 +915,7 @@ namespace CNC.EditorTools
             return t;
         }
 
-        // ==================== HIGH-CRAFT COTTON BALE MODEL UPGRADE ====================
+        // 棉包外形优化
 
         private static void UpgradeCottonBales()
         {
@@ -946,12 +944,12 @@ namespace CNC.EditorTools
 
         private static Mesh BuildBeveledCottonBaleMesh(Bounds targetBounds, string outPath)
         {
-            // Subdivided & softly rounded box matching original Cotton bale bounds exactly (so zero floating/clipping!)
+            // 按原包围盒生成圆角体
             Vector3 size = targetBounds.size;
             if (size.sqrMagnitude < 1e-4f) size = Vector3.one;
             Vector3 center = targetBounds.center;
 
-            int seg = 3; // 3x3 grid per face -> smooth pillowed edges like real compressed cotton bales!
+            int seg = 3; // 每面细分为九格以表现边缘隆起
             var verts = new List<Vector3>();
             var norms = new List<Vector3>();
             var uvs = new List<Vector2>();
@@ -981,7 +979,7 @@ namespace CNC.EditorTools
                         float px = tx * 2f - 1f;
 
                         Vector3 cubePt = n + uAxis * px + vAxis * py;
-                        // Softly bevel corners & edges by blending cube corner toward super-ellipsoid
+                        // 混合立方体表面与圆角位置
                         Vector3 clamped = new Vector3(
                             Mathf.Clamp(cubePt.x, -1f + roundness, 1f - roundness),
                             Mathf.Clamp(cubePt.y, -1f + roundness, 1f - roundness),
@@ -992,7 +990,7 @@ namespace CNC.EditorTools
                             ? clamped + delta.normalized * roundness
                             : cubePt;
 
-                        // Subtle organic cotton bulge in the center of sides
+                        // 在面中心增加轻微鼓起
                         float bulge = 1f + 0.03f * (1f - px * px) * (1f - py * py);
                         Vector3 localPos = center + new Vector3(bevelPt.x * half.x * bulge, bevelPt.y * half.y * bulge, bevelPt.z * half.z * bulge);
                         Vector3 localNorm = delta.sqrMagnitude > 1e-5f ? delta.normalized : n;
@@ -1012,7 +1010,7 @@ namespace CNC.EditorTools
                         int b = a + 1;
                         int c = a + row;
                         int d = c + 1;
-                        // Determine winding matching face normal
+                        // 按法向确定三角形绕序
                         Vector3 e1 = verts[b] - verts[a];
                         Vector3 e2 = verts[c] - verts[a];
                         if (Vector3.Dot(Vector3.Cross(e1, e2), n) >= 0f)
@@ -1043,7 +1041,7 @@ namespace CNC.EditorTools
             return mesh;
         }
 
-        // ==================== WORKSHOP BUILDINGS, LEDS, CONVEYORS, SIGNBOARDS ====================
+        // 建筑、灯具、输送带和悬牌
 
         private static void UpgradeWorkshopBuildingsAndProps()
         {
@@ -1056,27 +1054,27 @@ namespace CNC.EditorTools
                 string n = mr.gameObject.name;
                 string nl = n.ToLowerInvariant();
 
-                // Glow overhead fluorescent ceiling light fixtures inside Building & Building (1)
+                // 顶灯采用自发光材质
                 if (nl.Contains("light") || nl.Contains("lamp") || nl.Contains("fluorescent") || nl.Contains("fixture"))
                 {
                     mr.sharedMaterial = _matCeilingLed;
                     ledCount++;
                 }
 
-                // Upgrade floor meshes explicitly to crisp Epoxy Floor PBR
+                // 地面换为环氧材质
                 if (nl == "floor" || nl.StartsWith("floor_") || n == "地板")
                 {
                     mr.sharedMaterial = _matEpoxyFloor;
                 }
 
-                // Upgrade conveyor belt surfaces to animated UV scrolling PBR shader!
+                // 用滚动纹理表现输送带运动
                 if (n.Contains("传送带") || mr.GetComponent<Chuansongdai>() != null || mr.GetComponent<Twochuansongdai>() != null)
                 {
                     mr.sharedMaterial = _matConveyorBelt;
                     convCount++;
                 }
 
-                // Upgrade yellow directional arrows / AGV guide lines to glowing animated flow!
+                // 更新车辆导向标记
                 if (n.Contains("黄色") && (n.Contains("箭头") || n.Contains("剪头") || n.Contains("导引线")))
                 {
                     mr.sharedMaterial = _matAgvFlow;
@@ -1092,7 +1090,7 @@ namespace CNC.EditorTools
             var tmpFontBold = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/_Project/UI/Fonts/CNC_Sans_Bold_SDF.asset")
                            ?? AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/_Project/UI/Fonts/CNC_Sans_Regular_SDF.asset");
 
-            // Known hanging Plane objects in SampleScene (Plane, Plane (1), Plane (2), Plane (3))
+            // 定位场景中既有的平面悬牌
             var signConfig = new Dictionary<string, (string title, string sub)>
             {
                 { "Plane (3)", ("智能立体仓储中心", "AUTOMATED AS/RS WAREHOUSE") },
@@ -1105,17 +1103,17 @@ namespace CNC.EditorTools
             foreach (var mr in UnityEngine.Object.FindObjectsOfType<MeshRenderer>(true))
             {
                 if (!mr.gameObject.name.StartsWith("Plane")) continue;
-                if (mr.transform.position.y < 10f) continue; // Only elevated hanging signboards!
+                if (mr.transform.position.y < 10f) continue; // 只处理高处悬牌
 
                 var info = signConfig.TryGetValue(mr.gameObject.name, out var val)
                     ? val
                     : ("棉纺智能制造示范车间", "SMART SPINNING WORKSHOP");
 
-                // Style existing plane as dark tech signboard backing
+                // 沿用平面作为深色底板
                 mr.sharedMaterial = _matSignboardDark;
                 mr.shadowCastingMode = ShadowCastingMode.Off;
 
-                // Remove old duplicate 3D sign text if re-running
+                // 重复执行前清理旧文字
                 var old = mr.transform.Find("__TechSignText");
                 if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
                 var oldF = mr.transform.Find("__TechSignFront");
@@ -1123,9 +1121,9 @@ namespace CNC.EditorTools
                 var oldB = mr.transform.Find("__TechSignBack");
                 if (oldB != null) UnityEngine.Object.DestroyImmediate(oldB.gameObject);
 
-                // Compute clean world-space upright facing normal (guarantees NEVER upside-down!)
+                // 计算竖直悬牌的世界法线
                 Bounds sb = mr.bounds;
-                Vector3 planeNormal = mr.transform.up; // Unity Plane faces +Y locally
+                Vector3 planeNormal = mr.transform.up; // 内置平面默认沿局部正 Y 朝向
                 Vector3 horizNormal = new Vector3(planeNormal.x, 0f, planeNormal.z);
                 if (horizNormal.sqrMagnitude < 0.01f) horizNormal = Vector3.forward;
                 horizNormal.Normalize();
@@ -1133,13 +1131,13 @@ namespace CNC.EditorTools
                 float signW = Mathf.Max(sb.size.x, sb.size.z, 6f);
                 float signH = Mathf.Max(sb.size.y, 3f);
 
-                // Create upright world-aligned TMP text on BOTH sides of the signboard
+                // 双面放置竖直文字
                 for (int side = 0; side < 2; side++)
                 {
                     Vector3 faceDir = side == 0 ? horizNormal : -horizNormal;
                     var holder = new GameObject(side == 0 ? "__TechSignFront" : "__TechSignBack");
                     holder.transform.position = sb.center + faceDir * 0.12f;
-                    // TMP faces -Z, so LookRotation(-faceDir, Vector3.up) faces +faceDir upright!
+                    // 文字正面朝局部负 Z，需反转观察方向
                     holder.transform.rotation = Quaternion.LookRotation(-faceDir, Vector3.up);
                     holder.transform.localScale = Vector3.one;
                     holder.transform.SetParent(mr.transform, true);
@@ -1189,7 +1187,7 @@ namespace CNC.EditorTools
                 beaconGo.transform.SetParent(root.transform, false);
                 beaconGo.transform.position = new Vector3(st.worldPosition.x, st.worldPosition.y + 4.8f, st.worldPosition.z);
 
-                // Sleek industrial vertical pole
+                // 竖直支撑杆
                 var pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 pole.name = "Pole";
                 pole.transform.SetParent(beaconGo.transform, false);
@@ -1198,7 +1196,7 @@ namespace CNC.EditorTools
                 pole.GetComponent<MeshRenderer>().sharedMaterial = _matBeaconMetal;
                 UnityEngine.Object.DestroyImmediate(pole.GetComponent<Collider>());
 
-                // 3 stacked glowing indicator rings (Green, Amber, Red)
+                // 由绿、黄、红三段发光环组成
                 var green = CreateBeaconRing(beaconGo.transform, "GreenLens", 0.35f);
                 var amber = CreateBeaconRing(beaconGo.transform, "AmberLens", 0.85f);
                 var red   = CreateBeaconRing(beaconGo.transform, "RedLens",   1.35f);
@@ -1235,7 +1233,7 @@ namespace CNC.EditorTools
             if (armPrefab == null) return;
 
             var root = new GameObject("__InspectionArms");
-            // Position cleanly mounted at the left/right transfer stations beside the inspection conveyors
+            // 按工位边界选择安装位置
             Vector3[] positions = {
                 new Vector3(16.0f, 6.2f, 388.0f),
                 new Vector3(62.0f, 6.2f, 388.0f)
@@ -1256,11 +1254,11 @@ namespace CNC.EditorTools
             Debug.Log("[CNC Step2] Integrated 2 animated industrial robotic arms into Workshop 2 inspection zone.");
         }
 
-        // ==================== INDUSTRIAL LIGHTING, REFLECTIONS & URP VOLUME ====================
+        // 灯光、反射与后处理
 
         private static void SetupIndustrialLightingAndVolume()
         {
-            // 1. Tune Main Directional Sunlight
+            // 主方向光
             var dirLightGo = GameObject.Find("Directional Light");
             if (dirLightGo != null)
             {
@@ -1278,7 +1276,7 @@ namespace CNC.EditorTools
                 dirLightGo.transform.rotation = Quaternion.Euler(46f, -35f, 0f);
             }
 
-            // 2. Bright Modern Industrial Trilight Ambient & Subtle Depth Fog
+            // 三色环境光
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.50f, 0.60f, 0.74f);
             RenderSettings.ambientEquatorColor = new Color(0.36f, 0.42f, 0.50f);
@@ -1288,12 +1286,12 @@ namespace CNC.EditorTools
             RenderSettings.fogColor = new Color(0.16f, 0.23f, 0.32f);
             RenderSettings.fogDensity = 0.00075f;
 
-            // 3. Industrial High-Bay Overhead Lighting Rig + Reflection Probes
+            // 厂房高位照明
             var oldRig = GameObject.Find("__IndustrialLightingRig");
             if (oldRig != null) UnityEngine.Object.DestroyImmediate(oldRig);
             var rig = new GameObject("__IndustrialLightingRig");
 
-            // Workshop 1 warm-cool neutral industrial high-bay fill lights
+            // 第一车间中性照明
             Vector3[] w1LightPos = {
                 new Vector3(160f, 26f, 80f),
                 new Vector3(160f, 26f, 180f),
@@ -1305,7 +1303,7 @@ namespace CNC.EditorTools
             for (int i = 0; i < w1LightPos.Length; i++)
                 CreateBayLight(rig.transform, $"W1_HighBayLight_{i + 1}", w1LightPos[i], new Color(0.95f, 0.98f, 1.0f), 130f, 2.5f);
 
-            // Workshop 2 inspection & automated warehouse overhead lights
+            // 第二车间检验与仓储照明
             Vector3[] w2LightPos = {
                 new Vector3(39f, 19f, 376f),
                 new Vector3(20f, 19f, 418f),
@@ -1315,12 +1313,12 @@ namespace CNC.EditorTools
             for (int i = 0; i < w2LightPos.Length; i++)
                 CreateBayLight(rig.transform, $"W2_WarehouseLight_{i + 1}", w2LightPos[i], new Color(0.96f, 0.98f, 1.0f), 95f, 2.6f);
 
-            // Reflection Probes for metallic specular realism
+            // 用反射探针补充金属反射
             CreateReflectionProbe(rig.transform, "ReflProbe_Workshop1_East", new Vector3(135f, 14f, 130f), new Vector3(180f, 40f, 280f));
             CreateReflectionProbe(rig.transform, "ReflProbe_Workshop1_West", new Vector3(15f, 14f, 165f), new Vector3(160f, 40f, 280f));
             CreateReflectionProbe(rig.transform, "ReflProbe_Workshop2_Warehouse", new Vector3(39f, 12f, 405f), new Vector3(90f, 28f, 120f));
 
-            // 4. Global URP Post-Processing Volume (ACES + Subtle Bloom + Contrast + Vignette)
+            // 全局色调映射和后处理
             string profilePath = $"{SettingsDir}/Profile_SmartFactory.asset";
             var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(profilePath);
             if (profile != null) AssetDatabase.DeleteAsset(profilePath);
@@ -1353,7 +1351,7 @@ namespace CNC.EditorTools
             vol.priority = 10f;
             vol.sharedProfile = profile;
 
-            // 5. Configure Main Camera for URP PostProcessing & MSAA
+            // 启用相机后处理
             var mainCam = Camera.main ?? UnityEngine.Object.FindObjectOfType<Camera>();
             if (mainCam != null)
             {
@@ -1380,7 +1378,7 @@ namespace CNC.EditorTools
             l.color = col;
             l.range = range;
             l.intensity = intensity;
-            l.shadows = LightShadows.None; // Keep shadows clean on main Directional Light for crisp FPS
+            l.shadows = LightShadows.None; // 保留主方向光阴影
         }
 
         private static void CreateReflectionProbe(Transform parent, string name, Vector3 pos, Vector3 size)
@@ -1410,7 +1408,7 @@ namespace CNC.EditorTools
                 Transform root = mr.transform.root;
                 string rn = root.name;
                 string on = mr.gameObject.name;
-                // Exclude moving elements (Player, AGVs, Arms, Beacons, dynamic cotton rolls)
+                // 排除角色、车辆与机械臂等运动部件
                 if (rn.Contains("ECM_") || rn.Contains("agv") || rn.Contains("InspectionArms") ||
                     rn.Contains("StationBeacons") || on.Contains("agv") || mr.GetComponentInParent<Xishadong>() != null ||
                     mr.GetComponentInParent<Zhua_mian_ji>() != null)
@@ -1450,7 +1448,7 @@ namespace CNC.EditorTools
                 {
                     var m = mats[i];
                     if (m == null) continue;
-                    // Replace Unity built-in default material with GPU-instanced URP Lit
+                    // 替换内置默认材质
                     if (m.name == "Default-Material" || (m.shader != null && m.shader.name == "Standard"))
                     {
                         mats[i] = ConvertOrCacheUrpMaterial(m);

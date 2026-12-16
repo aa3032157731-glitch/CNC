@@ -4,10 +4,7 @@ using UnityEngine;
 
 namespace CNC.TrainAR.Editor
 {
-    /// <summary>
-    /// Generates seamless hand-painted / watercolor / technical-illustration textures
-    /// tailored to the TrainAR aesthetic (Coffee & Four-Stroke Engine examples).
-    /// </summary>
+    /// <summary>生成可平铺的教学风格纹理与设备图案。</summary>
     public static class TrainAR_TextureGenerator
     {
         public const string TexDir = "Assets/_Project/TrainAR_Style/Textures";
@@ -58,7 +55,7 @@ namespace CNC.TrainAR.Editor
 
             for (int i = 0; i < octaves; i++)
             {
-                // Seamless periodic 2D hash-value noise
+                // 周期二维噪声
                 float n = PeriodicNoise(u * freq, v * freq, Mathf.RoundToInt(freq), seed + i * 31.7f);
                 sum += n * amp;
                 norm += amp;
@@ -107,7 +104,7 @@ namespace CNC.TrainAR.Editor
                 for (int x = 0; x < size; x++)
                 {
                     float u = x / (float)size;
-                    // Domain-warped soft painterly strokes + watercolor paper grain
+                    // 扭曲采样域形成柔和笔触
                     float warpX = TileableFbm(u, v, 3, 4f, 1.3f) * 0.14f;
                     float warpY = TileableFbm(u, v, 3, 4f, 5.7f) * 0.14f;
                     float blotch = TileableFbm(u + warpX, v + warpY, 4, 4f, 11.1f);
@@ -115,7 +112,7 @@ namespace CNC.TrainAR.Editor
                     float paper = TileableFbm(u, v, 2, 32f, 41.2f);
 
                     float val = Mathf.Clamp01(blotch * 0.55f + stroke * 0.30f + paper * 0.15f);
-                    // Gentle contrast shaping around 0.5
+                    // 围绕灰度中值调整对比度
                     val = Mathf.Clamp01(0.5f + (val - 0.5f) * 1.45f);
                     cols[y * size + x] = new Color(val, val, val, 1f);
                 }
@@ -141,7 +138,7 @@ namespace CNC.TrainAR.Editor
                     float fine = TileableFbm(u, v, 2, 32f, 19.2f);
 
                     float lum = 0.93f + (broad - 0.5f) * 0.08f + (brush - 0.5f) * 0.05f + (fine - 0.5f) * 0.025f;
-                    // Subtle warm-cool painterly shift
+                    // 细微冷暖偏移
                     float warmth = (broad - 0.5f) * 0.025f;
                     cols[y * size + x] = new Color(
                         Mathf.Clamp01(lum + warmth),
@@ -166,7 +163,7 @@ namespace CNC.TrainAR.Editor
                 for (int x = 0; x < size; x++)
                 {
                     float u = x / (float)size;
-                    // Anisotropic horizontal brushed metal + painterly hand-shaded smudges
+                    // 横向各向异性拉丝
                     float streaks = PeriodicNoise(u * 6f, v * 64f, 64, 7.2f) * 0.6f +
                                     PeriodicNoise(u * 12f, v * 128f, 128, 13.5f) * 0.4f;
                     float blotch = TileableFbm(u, v, 4, 4f, 27.9f);
@@ -181,7 +178,7 @@ namespace CNC.TrainAR.Editor
 
         private static Texture2D CreateCardClothingTex(int size)
         {
-            // Stylized clean engineering illustration of metallic card-clothing wire strips
+            // 工程图风格底纹
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
             var cols = new Color[size * size];
 
@@ -191,7 +188,7 @@ namespace CNC.TrainAR.Editor
                 for (int x = 0; x < size; x++)
                 {
                     float u = x / (float)size;
-                    // Fine parallel metallic wire ribs + micro needle teeth pattern
+                    // 平行金属针纹
                     float wireWave = Mathf.Sin(v * Mathf.PI * 2f * 48f) * 0.5f + 0.5f;
                     float toothWave = Mathf.Sin(u * Mathf.PI * 2f * 96f + Mathf.Floor(v * 48f) * 1.7f) * 0.5f + 0.5f;
                     float band = Mathf.Sin(v * Mathf.PI * 2f * 6f) * 0.5f + 0.5f;
@@ -210,8 +207,7 @@ namespace CNC.TrainAR.Editor
 
         private static Texture2D CreateCutawayHatchTex(int size)
         {
-            // Clean architectural / engineering cutaway section face:
-            // Pale cool ceramic gray with crisp subtle 45-degree technical hatching
+            // 工程剖面线
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
             var cols = new Color[size * size];
 
@@ -223,7 +219,7 @@ namespace CNC.TrainAR.Editor
                     float u = x / (float)size;
                     float diag = (u + v) * 28f;
                     float f = diag - Mathf.Floor(diag);
-                    // Thin subtle engineering hatch stroke
+                    // 细斜线
                     float hatch = (f < 0.11f || f > 0.95f) ? 1f : 0f;
                     float grain = TileableFbm(u, v, 3, 6f, 61.1f);
 
@@ -239,7 +235,7 @@ namespace CNC.TrainAR.Editor
 
         private static Texture2D CreateCottonFibersTex(int size)
         {
-            // Soft warm ivory cotton fleece / aligned carded fiber streaks
+            // 浅色棉絮和纤维
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
             var cols = new Color[size * size];
 
@@ -268,7 +264,7 @@ namespace CNC.TrainAR.Editor
 
         private static Texture2D CreateHmiScreenTex(int size)
         {
-            // Stylized TrainAR-palette industrial HMI dashboard graphic
+            // 教学操作面板
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
             var cols = new Color[size * size];
 
@@ -289,7 +285,7 @@ namespace CNC.TrainAR.Editor
                     float u = x / (float)size;
                     Color c = bg;
 
-                    // Outer dark bezel border
+                    // 深色外框
                     if (u < 0.04f || u > 0.96f || v < 0.04f || v > 0.96f)
                     {
                         c = ink;
@@ -297,38 +293,38 @@ namespace CNC.TrainAR.Editor
                     else if (v > 0.80f)
                     {
                         c = header;
-                        // Status green pill top-right
+                        // 右上状态指示
                         if (u > 0.76f && u < 0.92f && v > 0.85f && v < 0.92f) c = accentGreen;
-                        // Header title bars top-left
+                        // 左上标题
                         if (u > 0.08f && u < 0.45f && v > 0.86f && v < 0.91f) c = cream;
                     }
                     else
                     {
-                        // Left schematic box (Carding drum diagram)
+                        // 左侧滚筒示意
                         if (u > 0.07f && u < 0.62f && v > 0.12f && v < 0.74f)
                         {
                             c = cardBg;
-                            // Main Cylinder circle
+                            // 锡林
                             float dMain = Vector2.Distance(new Vector2(u, v), new Vector2(0.35f, 0.43f));
                             if (dMain < 0.17f) c = accentSky * 0.85f;
                             if (Mathf.Abs(dMain - 0.17f) < 0.012f) c = cream;
                             if (dMain < 0.045f) c = ink;
-                            // Licker-in circle (left)
+                            // 左侧刺辊
                             float dLick = Vector2.Distance(new Vector2(u, v), new Vector2(0.15f, 0.37f));
                             if (dLick < 0.065f) c = accentYellow;
                             if (Mathf.Abs(dLick - 0.065f) < 0.01f) c = ink;
-                            // Doffer circle (right)
+                            // 右侧道夫
                             float dDoff = Vector2.Distance(new Vector2(u, v), new Vector2(0.53f, 0.40f));
                             if (dDoff < 0.085f) c = accentGreen;
                             if (Mathf.Abs(dDoff - 0.085f) < 0.01f) c = ink;
-                            // Flat top arch
+                            // 盖板上弧
                             if (dMain > 0.19f && dMain < 0.225f && v > 0.46f) c = accentYellow;
                         }
-                        // Right metrics bars
+                        // 右侧指标
                         if (u > 0.66f && u < 0.93f && v > 0.12f && v < 0.74f)
                         {
                             c = cardBg;
-                            // 3 gauge bars
+                            // 三条仪表刻度
                             if (v > 0.56f && v < 0.64f && u > 0.70f && u < 0.89f)
                                 c = (u < 0.85f) ? accentSky : ink;
                             if (v > 0.38f && v < 0.46f && u > 0.70f && u < 0.89f)
@@ -349,7 +345,7 @@ namespace CNC.TrainAR.Editor
 
         private static Texture2D CreateSliverCanTex(int size)
         {
-            // Inspired by TrainAR's sage-green coffee canister with a charming clean cream badge!
+            // 灰绿色筒体装饰
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
             var cols = new Color[size * size];
 
@@ -368,13 +364,13 @@ namespace CNC.TrainAR.Editor
                     float paint = TileableFbm(u, v, 4, 4f, 108.5f);
                     Color c = Color.Lerp(sageDark, sage, 0.55f + (paint - 0.5f) * 0.55f);
 
-                    // Top & bottom subtle decorative industrial stripes
+                    // 上下工业饰带
                     if (Mathf.Abs(v - 0.86f) < 0.018f || Mathf.Abs(v - 0.14f) < 0.018f)
                         c = mustard;
                     else if (Mathf.Abs(v - 0.83f) < 0.008f || Mathf.Abs(v - 0.17f) < 0.008f)
                         c = ink;
 
-                    // Circular emblem on the right-front outer wall (around u = 0.09, v = 0.52)
+                    // 右前方圆形标记
                     float du = (u - 0.09f) * 2.4f;
                     float dv = (v - 0.52f);
                     float dist = Mathf.Sqrt(du * du + dv * dv);
@@ -383,7 +379,7 @@ namespace CNC.TrainAR.Editor
                         c = cream;
                         if (dist > 0.145f) c = mustard;
                         if (Mathf.Abs(dist - 0.17f) < 0.008f || Mathf.Abs(dist - 0.145f) < 0.007f) c = ink;
-                        // Stylized spiral cotton sliver symbol inside badge
+                        // 螺旋棉条图案
                         float ang = Mathf.Atan2(dv, du);
                         float spiral = Mathf.Abs(dist - (0.025f + ((ang + Mathf.PI) / (2f * Mathf.PI)) * 0.075f));
                         if (dist < 0.11f && spiral < 0.013f) c = sageDark;

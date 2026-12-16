@@ -3,14 +3,14 @@ using UnityEngine;
 
 namespace CNC.DigitalTwin
 {
-    /// <summary>
-    /// Marks a workshop machine/station as clickable & highlightable with a Fresnel rim shader overlay.
-    /// </summary>
+    /// <summary>为工位提供点选与高亮能力，通过复用叠加网格避免修改原材质。</summary>
     public class MachineInteractable : MonoBehaviour
     {
         public int stationIndex;
         public string displayName;
         public Transform highlightRoot;
+        [Tooltip("Skip global cyan Fresnel shell overlay (e.g. for ST-03 which uses per-assembly PBR focus highlights).")]
+        public bool disableMeshOverlay;
 
         private readonly List<GameObject> _overlayObjects = new List<GameObject>();
         private bool _overlaysBuilt;
@@ -42,6 +42,7 @@ namespace CNC.DigitalTwin
 
         private void RefreshVisual()
         {
+            if (disableMeshOverlay) return;
             bool show = _isHovered || _isSelected;
             if (!show)
             {
@@ -71,7 +72,7 @@ namespace CNC.DigitalTwin
             Transform root = highlightRoot != null ? highlightRoot : transform;
             var filters = root.GetComponentsInChildren<MeshFilter>(false);
 
-            // Cap overlay meshes per machine to keep highlight ultra-fast even on complex assemblies
+            // 限制每台设备叠加的网格数量，以控制绘制开销
             int count = 0;
             foreach (var mf in filters)
             {
@@ -81,7 +82,7 @@ namespace CNC.DigitalTwin
                 if (srcMr == null || !srcMr.enabled) continue;
                 string gname = mf.gameObject.name;
                 if (gname.Contains("__HighlightOverlay") || gname.Contains("Beacon") || gname.Contains("Plane")) continue;
-                // Exclude thin floor trigger pads so they never render as solid cyan squares
+                // 排除地面触发薄片，避免高亮覆盖整片地面
                 if (srcMr.bounds.size.y < 0.35f) continue;
 
                 var ov = new GameObject("__HighlightOverlay");

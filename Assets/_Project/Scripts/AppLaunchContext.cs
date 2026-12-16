@@ -22,10 +22,7 @@ namespace CNC.DigitalTwin
         InspectionWarehouse = 1
     }
 
-    /// <summary>
-    /// Cross-scene launch parameters passed from Play.unity to SampleScene.unity.
-    /// Defaults to FirstPersonWalk so user can immediately walk with WASD upon entry.
-    /// </summary>
+    /// <summary>从启动场景传递模式、首个工位和灵敏度。直接打开车间时默认使用第一人称漫游。</summary>
     public static class AppLaunchContext
     {
         public static AppMode InitialMode = AppMode.Dashboard;

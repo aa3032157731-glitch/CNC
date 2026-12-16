@@ -7890,6 +7890,7 @@ MonoBehaviour:
   coilerCenterXZ: {x: 1.96, y: 0}
   canFillProgress: 0.68
   autoCycleCanFill: 1
+  externalAgvDispatchMode: 1
   fullHoldSeconds: 2.5
   faultJamCottonClump: {fileID: 866794243964865953}
   faultCanOverflowMass: {fileID: 7573187558940571975}
@@ -7914,6 +7915,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   activeStyle: 1
+  preserveSceneEnvironment: 0
   targetCamera: {fileID: 0}
   floorRenderer: {fileID: 0}
   floorRealisticPbr: {fileID: 0}
@@ -9493,8 +9495,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 3.2399998, y: 1.8600001, z: 1.28}
-  m_Center: {x: -0.035000026, y: 1.27, z: 0.01999998}
+  m_Size: {x: 3.1799998, y: 1.85, z: 1.319}
+  m_Center: {x: -0.030000031, y: 1.279, z: 0.033499986}
 --- !u!1 &6587428871856760603
 GameObject:
   m_ObjectHideFlags: 0
@@ -11157,8 +11159,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 3.42, y: 1.2265999, z: 1.3417087}
-  m_Center: {x: -0.030000031, y: 0.61329997, z: -0.007145673}
+  m_Size: {x: 3.42, y: 1.2265999, z: 1.3467085}
+  m_Center: {x: -0.030000031, y: 0.61329997, z: -0.009645671}
 --- !u!1 &7488300639027678709
 GameObject:
   m_ObjectHideFlags: 0
@@ -13121,8 +13123,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 3.19, y: 1.845, z: 0.502}
-  m_Center: {x: -0.029999971, y: 1.2775, z: -0.47100002}
+  m_Size: {x: 3.19, y: 1.849, z: 0.51199996}
+  m_Center: {x: -0.029999971, y: 1.2795, z: -0.478}
 --- !u!1 &8565587731860164863
 GameObject:
   m_ObjectHideFlags: 0

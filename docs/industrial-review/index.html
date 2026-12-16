@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>棉纺智能工厂 · 改造验收</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#151b23;color:#edf5fa;font:15px/1.65 "Microsoft YaHei",sans-serif}
+main{width:min(1440px,95%);margin:28px auto 60px}
+header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+h1,h2,p{margin:0}
+h1{font-size:clamp(21px,2.2vw,33px)}
+h2{font-size:20px;margin:34px 0 12px;border-left:4px solid #26b8d9;padding-left:12px}
+header span{color:#38c98b}
+p,small,td{color:#bdcbd9}
+button,a{cursor:pointer;color:#deecf4}
+button{padding:7px 15px;border:none;background:#293542;font:inherit;border-radius:4px}
+button:hover,button[aria-pressed=true]{background:#12566a;box-shadow:inset 0 -3px #26b8d9}
+nav{margin:18px 0 12px}
+#compare{--split:48%;width:100%;position:relative;aspect-ratio:16/9;overflow:hidden;background:#202832;border:1px solid #354250}
+#compare img{position:absolute;width:100%;height:100%;inset:0}
+#prior{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#compare b{position:absolute;bottom:10%;padding:4px 10px;background:#151b23;border-radius:4px;pointer-events:none}
+#boundary{position:absolute;top:0;bottom:0;left:var(--split);width:2px;background:#26b8d9;pointer-events:none}
+#boundary span{position:absolute;top:50%;left:1px;transform:translate(-50%,-50%);background:#26b8d9;color:#081922;padding:4px 10px;font-size:21px;border-radius:4px}
+input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:ew-resize}
+#compare:focus-within{outline:2px solid #26b8d9}
+.row{margin:12px 0}
+a{color:#6fd8eb;text-underline-offset:4px}
+table{width:100%;border-collapse:collapse;text-align:left;background:#202832}
+td,th{padding:10px 16px;border-bottom:1px solid #354250;font-variant-numeric:tabular-nums}
+td:last-child{color:#65dab2}
+#gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px}
+#gallery a{display:grid;background:#202832;text-decoration:none;border-radius:4px;overflow:hidden;align-content:space-between}
+#gallery img{width:100%;display:block}
+#gallery span{display:block;padding:10px 14px}
+@media(max-width:600px){th,td{padding:7px 4px;font-size:12px}button{padding:6px 10px}#compare b{font-size:11px}}
+</style>
+<main>
+<header><h1>棉纺智能工厂 · 改造验收</h1><span>●　38 项运行检查通过</span></header>
+<p>Unity 2022.3.62f3　/　Windows · Direct3D 11　/　2026 年 12 月 13 日</p>
+<nav id="views" aria-label="选择机位"></nav>
+<div id="compare">
+<img id="current" src="after/03_line.png" alt="六段细纱机联动">
+<img id="prior" src="before/03_line.png" alt="原版细纱机">
+<b style="left:2%">改造前</b><b style="right:2%">改造后</b>
+<div id="boundary"><span>↔</span></div>
+<input type="range" id="cut" min="0" max="100" value="48" aria-label="改变左右画面对比比例">
+</div>
+<div class="row"><p id="caption"></p><div><a id="old" href="before/03_line.png">看原图</a>　<a id="new" href="after/03_line.png">看新版</a></div></div>
+<small>拖动分隔线或用方向键调整左右比例。每组前后画面使用相同的相机位置、朝向和视场角。车辆与生产数值随仿真时间变化。</small>
+<h2>性能与通行测试</h2>
+<table>
+<thead><tr><th>固定机位</th><th>原版平均 FPS</th><th>新版平均 FPS</th><th>新版 P95 帧时</th></tr></thead>
+<tbody>
+<tr><td>仓库入口</td><td>185.7</td><td>177.9</td><td>8.05 ms</td></tr>
+<tr><td>细纱主机</td><td>233.8</td><td>202.1</td><td>7.54 ms</td></tr>
+<tr><td>扩展机段近景</td><td>未采样</td><td>252.1</td><td>7.23 ms</td></tr>
+</tbody></table>
+<div class="row"><p>RTX 3050 Laptop GPU · 1920 × 1080 · 画质等级 5 · 关闭垂直同步 · 每个机位采样 300 帧</p><div><a href="before/checks.txt">原始记录</a>　<a href="after/checks.txt">回归记录</a></div></div>
+<p>测试在独立 Windows 构建中逐帧离屏渲染，不含窗口呈现开销。新增细节使两个机位的平均帧率有所下降，所测机位仍高于 60 FPS。数据仅代表上述场景，未覆盖全程漫游的最低帧率。</p>
+<p>实际 ECM 角色以 12 和 28.8 米/秒分别通过 008、009 号门，两种速度、两个方向共八次均通过。验证了到达位置、地面高差、车间归属，以及相邻墙体的碰撞。</p>
+<h2>更多实机画面</h2><section id="gallery"></section>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const views=[
+ ["03_line","细纱整排","保留六段机身，共用 ST-07 的启停、倍速和生产进度。"],
+ ["04_detail","扩展机段","可见罗拉、导纱、锭子、升降钢领板和带散热孔的检修面板。"],
+ ["02_spinning","细纱主机","主机增加检修柜、背面纱路和传动结构。"],
+ ["01_portal","仓库入口","卷帘门碰撞网格已开口，两侧增加防撞条、门框连接件和控制盒。"],
+ ["05_bridge","仓储连廊","调整坡道衔接，增加玻璃边框、扶手、伸缩缝与防滑纹。"],
+ ["00_start","启动界面","启动、监控、实训和追踪使用统一的深灰实色控件。"]
+];
+function change(i){
+ const [id,name,text]=views[i];
+ el('prior').src=el('old').href='before/'+id+'.png';
+ el('current').src=el('new').href='after/'+id+'.png';
+ el('prior').alt='原版'+name;el('current').alt='新版'+name;
+ el('caption').textContent=text;
+ Array.from(el('views').children).forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+}
+views.forEach(([id,name],i)=>{
+ const button=document.createElement('button');
+ button.textContent=name;button.onclick=()=>change(i);el('views').appendChild(button);
+});
+change(0);
+el('cut').oninput=e=>el('compare').style.setProperty('--split',e.target.value+'%');
+const more=[
+ ['06_warehouse','视觉分拣区'],['07_racks','货架与货位编号'],['08_settings','画质与操控'],['09_help','操作帮助'],
+ ['10_training','单机实训'],['11_fault','故障演练'],['12_quiz','工艺考核'],['13_journey','棉旅追踪'],
+ ['layout_1366x768','1366 × 768'],['layout_2560x1440','2560 × 1440'],['layout_2560x1080','2560 × 1080 超宽屏']
+];
+more.forEach(([id,name])=>{
+ const a=document.createElement('a'),img=document.createElement('img'),title=document.createElement('span');
+ a.href=img.src='after/'+id+'.png';img.alt=title.textContent=name;img.loading='lazy';
+ a.append(img,title);el('gallery').appendChild(a);
+});
+</script>
+</html>

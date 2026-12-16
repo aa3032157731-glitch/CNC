@@ -4,12 +4,7 @@ using UnityEngine;
 
 namespace CNC.TrainAR.Editor
 {
-    /// <summary>
-    /// Generates high-craft procedural Industrial PBR Albedo + Normal Maps (tangent-space)
-    /// and a Smart-Factory Studio Reflection Cubemap so metallic steel, cast iron, brass,
-    /// powder-coated panels, cotton fibers, and glowing HMI glass look photorealistic in URP/Lit
-    /// and match the existing CNC Smart Factory SampleScene seamlessly.
-    /// </summary>
+    /// <summary>生成梳棉机写实材质所需的工业表面纹理与环境反射。</summary>
     public static class TrainAR_PbrTextureGenerator
     {
         public const string PbrDir = "Assets/_Project/TrainAR_Style/Textures/PBR";
@@ -19,7 +14,7 @@ namespace CNC.TrainAR.Editor
         {
             Directory.CreateDirectory(PbrDir);
 
-            // 1. Industrial Automotive-Grade Satin Powder-Coat Enamel (ultra-fine micro orange-peel, zero stucco!)
+            // 缎面烤漆
             GenerateHeightDrivenPbr("PowderCoat", 512, 0.24f,
                 (u, v) =>
                 {
@@ -33,7 +28,7 @@ namespace CNC.TrainAR.Editor
                     return new Color(vShade * 0.99f, vShade * 0.996f, Mathf.Clamp01(vShade * 1.005f), 1f);
                 });
 
-            // 2. Refined Machine-Tool Cast Iron (fine satin sand-cast grain, never volcanic rock!)
+            // 细纹铸铁
             GenerateHeightDrivenPbr("CastIron", 512, 0.52f,
                 (u, v) =>
                 {
@@ -48,7 +43,7 @@ namespace CNC.TrainAR.Editor
                     return new Color(lum * 0.97f, lum * 0.99f, Mathf.Clamp01(lum * 1.02f), 1f);
                 });
 
-            // 3. Silky 304 Brushed Stainless Steel (ultra-fine hairline directional sheen)
+            // 横向拉丝不锈钢
             GenerateHeightDrivenPbr("MachinedSteel", 512, 0.42f,
                 (u, v) =>
                 {
@@ -63,7 +58,7 @@ namespace CNC.TrainAR.Editor
                     return new Color(lum * 0.98f, lum * 0.995f, Mathf.Clamp01(lum * 1.015f), 1f);
                 });
 
-            // 4. Hardened Metallic Card-Clothing Wire-Teeth (crisp precision wire ridges!)
+            // 金属针布
             GenerateHeightDrivenPbr("CardClothing", 512, 1.95f,
                 (u, v) =>
                 {
@@ -78,7 +73,7 @@ namespace CNC.TrainAR.Editor
                     return new Color(lum * 0.97f, lum * 0.99f, Mathf.Clamp01(lum * 1.02f), 1f);
                 });
 
-            // 5. Sleek Precision CNC-Milled Cutaway Section Alloy (refined satin tool-path, zero zebra stripes!)
+            // 铣削剖面
             GenerateHeightDrivenPbr("CutawayMilled", 512, 0.32f,
                 (u, v) =>
                 {
@@ -94,7 +89,7 @@ namespace CNC.TrainAR.Editor
                     return new Color(lum * 0.97f, lum * 0.99f, Mathf.Clamp01(lum * 1.02f), 1f);
                 });
 
-            // 6. Soft Downy Natural Raw Cotton Fleece (delicate organic cotton fibers!)
+            // 原棉绒面
             GenerateHeightDrivenPbr("CottonFleece", 512, 1.25f,
                 (u, v) =>
                 {
@@ -110,7 +105,7 @@ namespace CNC.TrainAR.Editor
                     return new Color(Mathf.Clamp01(lum * 1.01f), Mathf.Clamp01(lum * 0.996f), Mathf.Clamp01(lum * 0.962f), 1f);
                 });
 
-            // 7. Realistic Ribbed Industrial Neoprene Rubber (V-Belts & Anti-Vibration Pads)
+            // 带肋橡胶
             GenerateHeightDrivenPbr("RubberRibbed", 256, 1.15f,
                 (u, v) =>
                 {
@@ -124,11 +119,11 @@ namespace CNC.TrainAR.Editor
                     return new Color(lum, lum, lum * 1.02f, 1f);
                 });
 
-            // 8. Modern Smart-Factory Industrial Teal Sliver Can Albedo + Satin Polymer Normal
+            // 工业青色涂层
             SavePng($"{PbrDir}/Tex_PBR_SliverCan_Albedo.png", CreateRealisticSliverCanTex(512), false, false);
             SavePng($"{PbrDir}/Tex_PBR_HMI_SmartFactory.png", CreateSmartFactoryHmiTex(512), true, false);
 
-            // 9. Procedural Smart-Factory Overhead-LED Studio Reflection Cubemap (makes PBR metals shine!)
+            // 顶灯环境反射
             CreateFactoryStudioCubemap();
 
             AssetDatabase.Refresh();
@@ -158,7 +153,7 @@ namespace CNC.TrainAR.Editor
             albTex.Apply();
             SavePng($"{PbrDir}/Tex_PBR_{key}_Albedo.png", albTex, false, false);
 
-            // Sobel tangent-space Normal Map from heightfield
+            // 对高度场作索贝尔差分，生成切线空间法线贴图
             Color[] nrmCols = new Color[size * size];
             for (int y = 0; y < size; y++)
             {
@@ -194,7 +189,7 @@ namespace CNC.TrainAR.Editor
 
         private static Texture2D CreateRealisticSliverCanTex(int size)
         {
-            // Modern smart cotton-mill industrial cyan-teal HDPE sliver can with safety band & metallic badge
+            // 青色工业涂装
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
             var cols = new Color[size * size];
 
@@ -214,7 +209,7 @@ namespace CNC.TrainAR.Editor
                     float streaks = PeriodicNoise(u * 4f, v * 64f, 64, 121.5f);
                     Color c = Color.Lerp(tealDeep, tealBase, 0.58f + (grain - 0.5f) * 0.35f + (streaks - 0.5f) * 0.12f);
 
-                    // Industrial reflective identification stripes near top & bottom
+                    // 反光标识带
                     if (Mathf.Abs(v - 0.87f) < 0.016f || Mathf.Abs(v - 0.14f) < 0.016f)
                         c = silverBand;
                     else if (Mathf.Abs(v - 0.845f) < 0.009f || Mathf.Abs(v - 0.165f) < 0.009f)
@@ -222,14 +217,14 @@ namespace CNC.TrainAR.Editor
                     else if (Mathf.Abs(v - 0.832f) < 0.005f || Mathf.Abs(v - 0.178f) < 0.005f)
                         c = darkTrim;
 
-                    // Crisp metallic industrial spec plaque on visible right-front exterior (u ≈ 0.09, v ≈ 0.52)
+                    // 金属参数铭牌
                     float du = Mathf.Abs(u - 0.09f) * 2.5f;
                     float dv = Mathf.Abs(v - 0.52f);
                     if (du < 0.14f && dv < 0.11f)
                     {
                         c = darkTrim;
                         if (du < 0.125f && dv < 0.095f) c = silverBand * 0.92f;
-                        // Horizontal technical data bars on plaque
+                        // 铭牌数据条
                         if (du < 0.095f && dv < 0.065f)
                         {
                             float row = (v - 0.455f) / 0.13f;
@@ -249,7 +244,7 @@ namespace CNC.TrainAR.Editor
 
         private static Texture2D CreateSmartFactoryHmiTex(int size)
         {
-            // Dark glass industrial SCADA touchscreen UI matching the user's SampleScene HUD!
+            // 深色触控屏
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
             var cols = new Color[size * size];
 
@@ -269,11 +264,11 @@ namespace CNC.TrainAR.Editor
                     float u = x / (float)size;
                     Color c = bg;
 
-                    // Subtle telemetry grid
+                    // 遥测网格
                     if (((x % 32) == 0 || (y % 32) == 0) && u > 0.04f && u < 0.96f && v > 0.04f && v < 0.96f)
                         c = grid * 0.65f;
 
-                    // Top SCADA status bar
+                    // 顶部状态栏
                     if (v > 0.82f && v < 0.96f && u > 0.04f && u < 0.96f)
                     {
                         c = panel;
@@ -281,7 +276,7 @@ namespace CNC.TrainAR.Editor
                         if (u > 0.76f && u < 0.92f && v > 0.86f && v < 0.92f) c = green;
                     }
 
-                    // Left schematic card (Main Cylinder + Licker-in + Doffer live diagram)
+                    // 左侧滚筒示意
                     if (u > 0.05f && u < 0.61f && v > 0.08f && v < 0.77f)
                     {
                         c = Color.Lerp(panel, c, 0.25f);
@@ -301,14 +296,14 @@ namespace CNC.TrainAR.Editor
                         if (dMain > 0.19f && dMain < 0.215f && v > 0.48f) c = amber;
                     }
 
-                    // Right real-time telemetry bars (RPM / Load / Temp)
+                    // 右侧运行指标条
                     if (u > 0.65f && u < 0.95f && v > 0.08f && v < 0.77f)
                     {
                         c = panel;
                         if (v > 0.58f && v < 0.65f && u > 0.69f && u < 0.91f) c = (u < 0.87f) ? cyan : bg;
                         if (v > 0.41f && v < 0.48f && u > 0.69f && u < 0.91f) c = (u < 0.85f) ? green : bg;
                         if (v > 0.24f && v < 0.31f && u > 0.69f && u < 0.91f) c = (u < 0.82f) ? amber : bg;
-                        // Thin white labels above bars
+                        // 指标上方标签
                         if ((Mathf.Abs(v - 0.69f) < 0.012f || Mathf.Abs(v - 0.52f) < 0.012f || Mathf.Abs(v - 0.35f) < 0.012f) && u > 0.69f && u < 0.82f)
                             c = white * 0.85f;
                     }
@@ -321,11 +316,7 @@ namespace CNC.TrainAR.Editor
             return tex;
         }
 
-        /// <summary>
-        /// Generates a realistic Smart-Factory Studio Environment Cubemap with bright cool-white
-        /// ceiling LED strips, clean factory wall softboxes, and epoxy floor bounce so metallic
-        /// PBR steel/iron/brass surfaces show lifelike reflections!
-        /// </summary>
+        /// <summary>生成展厅环境立方体贴图。</summary>
         private static void CreateFactoryStudioCubemap()
         {
             const int faceSize = 128;
@@ -365,7 +356,7 @@ namespace CNC.TrainAR.Editor
 
         private static Vector3 FaceUVToDir(CubemapFace face, float u, float v)
         {
-            // Unity cubemap face orientation (v runs top-to-bottom in texture space)
+            // 按立方体各面的纹理方向换算观察向量
             switch (face)
             {
                 case CubemapFace.PositiveX: return new Vector3( 1f, -v, -u);
@@ -379,7 +370,7 @@ namespace CNC.TrainAR.Editor
 
         private static Color EvaluateStudioEnv(Vector3 d)
         {
-            // Base vertical gradient: luminous epoxy floor bounce -> bright clean workshop walls -> bright LED ceiling
+            // 从地面到顶部的明度渐变
             float up = d.y;
             Color floorCol = new Color(0.50f, 0.55f, 0.62f, 1f);
             Color horizonCol = new Color(0.80f, 0.85f, 0.92f, 1f);
@@ -389,12 +380,12 @@ namespace CNC.TrainAR.Editor
                 ? Color.Lerp(horizonCol, ceilingCol, Mathf.Pow(up, 0.55f))
                 : Color.Lerp(horizonCol, floorCol, Mathf.Pow(-up, 0.5f));
 
-            // Overhead Smart-Factory Linear LED Light Strips (creates authentic crisp metallic highlights!)
+            // 顶棚线形光源
             if (d.y > 0.35f)
             {
                 float px = d.x / d.y;
                 float pz = d.z / d.y;
-                // 3 parallel ceiling LED banks
+                // 三排平行灯带
                 float strip1 = Mathf.Exp(-Mathf.Pow((pz - 0.65f) * 5.2f, 2f)) * (Mathf.Abs(px) < 1.35f ? 1f : 0f);
                 float strip2 = Mathf.Exp(-Mathf.Pow((pz + 0.05f) * 5.2f, 2f)) * (Mathf.Abs(px) < 1.35f ? 1f : 0f);
                 float strip3 = Mathf.Exp(-Mathf.Pow((pz + 0.75f) * 5.2f, 2f)) * (Mathf.Abs(px) < 1.35f ? 1f : 0f);
@@ -402,12 +393,12 @@ namespace CNC.TrainAR.Editor
                 col += new Color(2.4f, 2.55f, 2.80f, 0f) * led;
             }
 
-            // Warm key softbox on upper-front-right (+X, +Y, -Z) for warm/cool metallic depth contrast
+            // 右前上方暖色柔光
             Vector3 keyDir = new Vector3(0.55f, 0.58f, -0.60f).normalized;
             float keyBox = Mathf.Pow(Mathf.Clamp01(Vector3.Dot(d, keyDir)), 14f);
             col += new Color(2.2f, 2.08f, 1.88f, 0f) * keyBox;
 
-            // Cool cyan rim softbox on left-rear (-X, +Y, +Z) matching SampleScene cool workshop bounce
+            // 左后侧青色轮廓光
             Vector3 rimDir = new Vector3(-0.68f, 0.35f, 0.64f).normalized;
             float rimBox = Mathf.Pow(Mathf.Clamp01(Vector3.Dot(d, rimDir)), 10f);
             col += new Color(0.85f, 1.35f, 1.65f, 0f) * rimBox;
